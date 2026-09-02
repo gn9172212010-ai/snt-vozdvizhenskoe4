@@ -4,23 +4,25 @@
 
 ## Стек
 
-- Astro 5
-- Netlify CMS
-- Markdown
+* Astro 5
+* Netlify CMS
+* Markdown
 
 ## Структура
 
 /public
-- документы
-- изображения
-- фотографии
+
+* документы
+* изображения
+* фотографии
 
 /src
-- pages
-- components
-- layouts
-- data
-- content
+
+* pages
+* components
+* layouts
+* data
+* content
 
 ## Запуск
 
@@ -35,4 +37,5 @@ npm run build
 ## Автор
 
 СНТ «Воздвиженское» НПО «Энергия»
-2026"# snt-vozdvizhenskoe4"  
+2026"# snt-vozdvizhenskoe4"
+

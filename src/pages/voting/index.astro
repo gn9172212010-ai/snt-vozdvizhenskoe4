@@ -1,0 +1,207 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import { withBase } from "../../utils/url.js";
+
+// ЗАМЕНИ на реальный адрес API Gateway после развёртывания бэкенда
+// (см. voting-backend/README.md, Шаг 6-7). Без этого страница будет
+// честно показывать сообщение "Голосование сейчас недоступно".
+const VOTING_API_URL = "https://ЗАМЕНИ-НА-СВОЙ-АДРЕС.apigw.yandexcloud.net";
+---
+
+<MainLayout
+    title="Голосования"
+    description="Голосования СНТ «Воздвиженское» НПО «Энергия» и результаты прошлых голосований.">
+
+    <Header />
+
+    <main>
+        <section class="page-hero page-hero-calendar">
+            <h1>Голосования</h1>
+        </section>
+
+        <section class="section">
+
+            <div id="voting-app" data-api={VOTING_API_URL}>
+
+                <div class="card" id="active-poll-block">
+                    <p>Загружаем текущее голосование…</p>
+                </div>
+
+                <h2>История голосований</h2>
+
+                <div id="history-block">
+                    <p>Загружаем историю…</p>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <Footer />
+
+</MainLayout>
+
+<script>
+    const app = document.getElementById("voting-app") as HTMLElement;
+    const apiUrl = app.dataset.api || "";
+    const activeBlock = document.getElementById("active-poll-block") as HTMLElement;
+    const historyBlock = document.getElementById("history-block") as HTMLElement;
+
+    function escapeHtml(text: string) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    async function loadActivePoll() {
+        if (!apiUrl || apiUrl.includes("ЗАМЕНИ-НА-СВОЙ-АДРЕС")) {
+            activeBlock.innerHTML =
+                "<p>Голосование сейчас недоступно (бэкенд ещё не подключён).</p>";
+            return;
+        }
+
+        try {
+            const res = await fetch(`${apiUrl}/polls/active`);
+            const data = await res.json();
+
+            if (!data.active) {
+                activeBlock.innerHTML = "<p>Сейчас нет открытых голосований.</p>";
+                return;
+            }
+
+            const poll = data.active;
+            const optionsHtml = poll.options
+                .map(
+                    (o: { id: string; text: string }) => `
+                    <label class="vote-option">
+                        <input type="radio" name="option" value="${escapeHtml(o.id)}" required>
+                        ${escapeHtml(o.text)}
+                    </label>`
+                )
+                .join("");
+
+            activeBlock.innerHTML = `
+                <h2>${escapeHtml(poll.question)}</h2>
+                <form id="vote-form">
+                    <div class="form-group">
+                        ${optionsHtml}
+                    </div>
+                    <div class="form-group">
+                        <label for="vote-plot">Номер участка</label>
+                        <input type="text" id="vote-plot" name="plotNumber" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="vote-key">Ваш ключ для голосования</label>
+                        <input type="text" id="vote-key" name="key" required placeholder="VOZD-XXXX-XXXX">
+                    </div>
+                    <button type="submit" class="button">Проголосовать</button>
+                    <p class="form-status" id="vote-status"></p>
+                </form>
+            `;
+
+            const form = document.getElementById("vote-form") as HTMLFormElement;
+            const status = document.getElementById("vote-status") as HTMLElement;
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const formData = new FormData(form);
+                const optionId = formData.get("option");
+                status.textContent = "Отправляем голос…";
+                status.className = "form-status";
+
+                try {
+                    const voteRes = await fetch(`${apiUrl}/vote`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            plotNumber: formData.get("plotNumber"),
+                            key: formData.get("key"),
+                            pollId: poll.pollId,
+                            optionId
+                        })
+                    });
+                    const voteData = await voteRes.json();
+
+                    if (voteRes.ok && voteData.ok) {
+                        status.textContent = "Спасибо, ваш голос учтён!";
+                        status.className = "form-status form-status-success";
+                        form.querySelectorAll("input, button").forEach((el) => {
+                            (el as HTMLInputElement | HTMLButtonElement).disabled = true;
+                        });
+                    } else {
+                        status.textContent = voteData.error || "Не получилось отправить голос.";
+                        status.className = "form-status form-status-error";
+                    }
+                } catch {
+                    status.textContent = "Ошибка сети. Попробуйте ещё раз.";
+                    status.className = "form-status form-status-error";
+                }
+            });
+        } catch {
+            activeBlock.innerHTML = "<p>Не удалось загрузить голосование. Попробуйте обновить страницу.</p>";
+        }
+    }
+
+    async function loadHistory() {
+        if (!apiUrl || apiUrl.includes("ЗАМЕНИ-НА-СВОЙ-АДРЕС")) {
+            historyBlock.innerHTML = "<p>История пока недоступна.</p>";
+            return;
+        }
+
+        try {
+            const res = await fetch(`${apiUrl}/polls/history`);
+            const data = await res.json();
+            const history = data.history || [];
+
+            if (history.length === 0) {
+                historyBlock.innerHTML = "<p>Завершённых голосований пока не было.</p>";
+                return;
+            }
+
+            historyBlock.innerHTML = history
+                .map((poll: any) => {
+                    const optionsHtml = poll.options
+                        .map((o: { text: string; votes: number }) => {
+                            const pct = poll.totalVotes
+                                ? Math.round((o.votes / poll.totalVotes) * 100)
+                                : 0;
+                            return `<li>${escapeHtml(o.text)} — <strong>${o.votes}</strong> (${pct}%)</li>`;
+                        })
+                        .join("");
+
+                    const date = poll.closedAt
+                        ? new Date(poll.closedAt).toLocaleDateString("ru-RU")
+                        : "";
+
+                    return `
+                        <article class="card">
+                            <h3>${escapeHtml(poll.question)}</h3>
+                            <p class="news-date">${date} · всего голосов: ${poll.totalVotes}</p>
+                            <ul>${optionsHtml}</ul>
+                        </article>
+                    `;
+                })
+                .join("");
+        } catch {
+            historyBlock.innerHTML = "<p>Не удалось загрузить историю голосований.</p>";
+        }
+    }
+
+    loadActivePoll();
+    loadHistory();
+</script>
+
+<style>
+    .vote-option {
+        display: block;
+        margin-bottom: 10px;
+        font-weight: normal;
+        cursor: pointer;
+    }
+    .vote-option input {
+        margin-right: 8px;
+    }
+</style>

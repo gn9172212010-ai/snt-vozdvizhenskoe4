@@ -1,0 +1,217 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+
+// Тот же адрес, что и на публичной странице /voting — см. её файл.
+const VOTING_API_URL = "https://ЗАМЕНИ-НА-СВОЙ-АДРЕС.apigw.yandexcloud.net";
+---
+
+<MainLayout
+    title="Управление голосованиями"
+    description="Создание и закрытие голосований СНТ «Воздвиженское» НПО «Энергия».">
+
+    <Header />
+
+    <main>
+        <section class="section">
+
+            <h1>Управление голосованиями</h1>
+
+            <div id="admin-app" data-api={VOTING_API_URL}>
+
+                <div class="card" id="login-block">
+                    <div class="form-group">
+                        <label for="admin-key-input">Ключ администратора</label>
+                        <input type="password" id="admin-key-input">
+                    </div>
+                    <button type="button" class="button" id="login-button">Войти</button>
+                    <p class="form-status" id="login-status"></p>
+                </div>
+
+                <div id="admin-content" style="display:none"></div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <Footer />
+
+</MainLayout>
+
+<script>
+    const app = document.getElementById("admin-app") as HTMLElement;
+    const apiUrl = app.dataset.api || "";
+
+    const loginBlock = document.getElementById("login-block") as HTMLElement;
+    const loginStatus = document.getElementById("login-status") as HTMLElement;
+    const adminContent = document.getElementById("admin-content") as HTMLElement;
+
+    let adminKey = "";
+
+    function escapeHtml(text: string) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    document.getElementById("login-button")?.addEventListener("click", async () => {
+        const input = document.getElementById("admin-key-input") as HTMLInputElement;
+        adminKey = input.value.trim();
+
+        if (!adminKey) {
+            loginStatus.textContent = "Введите ключ.";
+            loginStatus.className = "form-status form-status-error";
+            return;
+        }
+
+        loginBlock.style.display = "none";
+        adminContent.style.display = "block";
+        await renderAdminContent();
+    });
+
+    async function apiFetch(path: string, options: RequestInit = {}) {
+        return fetch(`${apiUrl}${path}`, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                "X-Admin-Key": adminKey,
+                ...(options.headers || {})
+            }
+        });
+    }
+
+    async function renderAdminContent() {
+        adminContent.innerHTML = "<p>Загрузка…</p>";
+
+        const res = await fetch(`${apiUrl}/polls/active`);
+        const data = await res.json();
+
+        if (data.active) {
+            renderActivePollAdmin(data.active);
+        } else {
+            renderCreateForm();
+        }
+    }
+
+    function renderActivePollAdmin(poll: any) {
+        const optionsHtml = poll.options
+            .map((o: { text: string }) => `<li>${escapeHtml(o.text)}</li>`)
+            .join("");
+
+        adminContent.innerHTML = `
+            <div class="card">
+                <p><strong>Сейчас идёт голосование:</strong></p>
+                <h2>${escapeHtml(poll.question)}</h2>
+                <ul>${optionsHtml}</ul>
+                <p>Пока это голосование не закрыто, создать новое нельзя.</p>
+                <button type="button" class="button" id="close-poll-button">Закрыть голосование</button>
+                <p class="form-status" id="admin-status"></p>
+            </div>
+        `;
+
+        document.getElementById("close-poll-button")?.addEventListener("click", async () => {
+            const status = document.getElementById("admin-status") as HTMLElement;
+            status.textContent = "Закрываем…";
+            status.className = "form-status";
+
+            try {
+                const res = await apiFetch(`/admin/polls/${encodeURIComponent(poll.pollId)}/close`, {
+                    method: "POST"
+                });
+                const data = await res.json();
+
+                if (res.ok && data.ok) {
+                    status.textContent = "Голосование закрыто. Результат появился в общей ленте.";
+                    status.className = "form-status form-status-success";
+                    setTimeout(renderCreateForm, 1500);
+                } else {
+                    status.textContent = data.error || "Не удалось закрыть голосование.";
+                    status.className = "form-status form-status-error";
+                }
+            } catch {
+                status.textContent = "Ошибка сети.";
+                status.className = "form-status form-status-error";
+            }
+        });
+    }
+
+    function renderCreateForm() {
+        adminContent.innerHTML = `
+            <div class="card">
+                <h2>Новое голосование</h2>
+                <form id="create-poll-form">
+                    <div class="form-group">
+                        <label for="poll-question">Вопрос</label>
+                        <textarea id="poll-question" rows="2" required></textarea>
+                    </div>
+                    <div class="form-group" id="options-list">
+                        <label>Варианты ответа</label>
+                        <input type="text" class="poll-option" placeholder="Вариант 1" value="За">
+                        <input type="text" class="poll-option" placeholder="Вариант 2" value="Против">
+                        <input type="text" class="poll-option" placeholder="Вариант 3" value="Воздержался">
+                    </div>
+                    <button type="button" class="button" id="add-option-button">+ Добавить вариант</button>
+                    <br><br>
+                    <button type="submit" class="button">Опубликовать голосование</button>
+                    <p class="form-status" id="admin-status"></p>
+                </form>
+            </div>
+        `;
+
+        document.getElementById("add-option-button")?.addEventListener("click", () => {
+            const list = document.getElementById("options-list") as HTMLElement;
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "poll-option";
+            input.placeholder = `Вариант ${list.querySelectorAll(".poll-option").length + 1}`;
+            list.appendChild(input);
+        });
+
+        const form = document.getElementById("create-poll-form") as HTMLFormElement;
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const status = document.getElementById("admin-status") as HTMLElement;
+            const question = (document.getElementById("poll-question") as HTMLTextAreaElement).value.trim();
+            const options = [...document.querySelectorAll(".poll-option")]
+                .map((el) => (el as HTMLInputElement).value.trim())
+                .filter(Boolean);
+
+            status.textContent = "Публикуем…";
+            status.className = "form-status";
+
+            try {
+                const res = await apiFetch("/admin/polls", {
+                    method: "POST",
+                    body: JSON.stringify({ question, options })
+                });
+                const data = await res.json();
+
+                if (res.ok && data.ok) {
+                    status.textContent = "Голосование опубликовано!";
+                    status.className = "form-status form-status-success";
+                    setTimeout(renderAdminContent, 1000);
+                } else {
+                    status.textContent = data.error || "Не удалось создать голосование.";
+                    status.className = "form-status form-status-error";
+                }
+            } catch {
+                status.textContent = "Ошибка сети.";
+                status.className = "form-status form-status-error";
+            }
+        });
+    }
+</script>
+
+<style>
+    .poll-option {
+        display: block;
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-family: inherit;
+    }
+</style>

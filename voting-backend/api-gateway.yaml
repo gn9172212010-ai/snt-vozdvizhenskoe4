@@ -1,0 +1,109 @@
+openapi: 3.0.0
+info:
+  title: SNT Voting API
+  version: "1.0"
+
+# ЗАМЕНИ значения ниже после создания функции (см. README.md, Шаг 2):
+#   <FUNCTION_ID>            — идентификатор Cloud Function
+#   <SERVICE_ACCOUNT_ID>     — идентификатор сервисного аккаунта с правом
+#                              вызывать функцию (functions.functionInvoker)
+
+x-yc-apigateway:
+  variables:
+    functionId:
+      default: "<FUNCTION_ID>"
+    serviceAccountId:
+      default: "<SERVICE_ACCOUNT_ID>"
+
+paths:
+  /polls/active:
+    get:
+      operationId: getActivePoll
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+    options:
+      operationId: getActivePollOptions
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+
+  /polls/history:
+    get:
+      operationId: getHistory
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+    options:
+      operationId: getHistoryOptions
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+
+  /vote:
+    post:
+      operationId: castVote
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+    options:
+      operationId: castVoteOptions
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+
+  /admin/polls:
+    post:
+      operationId: createPoll
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+    options:
+      operationId: createPollOptions
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+
+  /admin/polls/{pollId}/close:
+    post:
+      operationId: closePoll
+      parameters:
+        - name: pollId
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"
+    options:
+      operationId: closePollOptions
+      parameters:
+        - name: pollId
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "${var.functionId}"
+        tag: "$latest"
+        service_account_id: "${var.serviceAccountId}"

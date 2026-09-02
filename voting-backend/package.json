@@ -1,0 +1,9 @@
+{
+  "name": "snt-voting-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Бэкенд системы голосований СНТ на Yandex Cloud Functions + YDB (Document API)",
+  "dependencies": {
+    "aws-sdk": "^2.1550.0"
+  }
+}
