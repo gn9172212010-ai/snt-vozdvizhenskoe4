@@ -3,8 +3,19 @@ import organization from "../data/organization.json";
 import contacts from "../data/contacts.json";
 import { withBase } from "../utils/url.js";
 
-const normalize = (path: string) => path.replace(/\/$/, "");
+const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 const current = normalize(Astro.url.pathname);
+const currentFor = (path: string) => {
+    const route = normalize(path);
+    const target = normalize(withBase(path));
+
+    if (current === target || current === route) return "page";
+    if (route !== "/" && (current.startsWith(`${target}/`) || current.startsWith(`${route}/`))) {
+        return "location";
+    }
+
+    return undefined;
+};
 const menu = [
     ["/", "Главная"], ["/news", "Новости"], ["/documents", "Документы"],
     ["/payments", "Взносы"], ["/voting", "Голосования"], ["/gallery", "Галерея"],
@@ -26,7 +37,7 @@ const menu = [
     <nav id="primary-nav" aria-label="Главное меню">
         <div class="masthead-links">
             {menu.map(([path, label]) => (
-                <a href={withBase(path)} aria-current={current === normalize(withBase(path)) ? "page" : undefined}>{label}</a>
+                <a href={withBase(path)} aria-current={currentFor(path)}>{label}</a>
             ))}
         </div>
     </nav>
