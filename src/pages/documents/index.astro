@@ -20,7 +20,9 @@ import { withBase } from '../../utils/url.js';
             <h1>Документы СНТ</h1>
         </section>
 
-        <SearchBar />
+        <div class="documents-search">
+            <SearchBar />
+        </div>
 
         <section class="section">
             <DocumentSection
@@ -76,3 +78,12 @@ import { withBase } from '../../utils/url.js';
     <Footer />
 
 </MainLayout>
+
+<style>
+    @media (max-width: 900px) {
+        .documents-search > :global(.search),
+        .documents-search > :global(.search + button) {
+            display: none;
+        }
+    }
+</style>

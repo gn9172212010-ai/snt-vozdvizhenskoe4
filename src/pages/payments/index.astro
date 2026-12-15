@@ -29,7 +29,7 @@ const bank = payments.bankDetails;
 
 </section>
 
-<section class="section">
+<section class="section fees-section">
 
 
 <FeeCalculator />
@@ -164,9 +164,9 @@ targetFees.length === 0 ? <p>Целевые взносы пока не опуб�
 {hasDocument(payments.documents.receipt) && (<a
     class="button"
     href={withBase(payments.documents.receipt)}
+    data-receipt
     target="_blank"
     rel="noopener"
-    style="margin-left:15px;"
 >
     🖨 Скачать квитанцию
 </a>)}
@@ -212,3 +212,17 @@ targetFees.length === 0 ? <p>Целевые взносы пока не опуб�
 <Footer />
 
 </MainLayout>
+
+<style>
+    @media (max-width: 900px) {
+        .fees-section > :global(.fee-calculator) {
+            margin-block-end: 24px;
+        }
+    }
+
+    @media (width > 900px) {
+        .button + [data-receipt] {
+            margin-inline-start: 15px;
+        }
+    }
+</style>
