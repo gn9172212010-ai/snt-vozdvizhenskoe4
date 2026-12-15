@@ -100,7 +100,8 @@ export function renderPlainTextToHtml(body, resolveSrc = (src) => src) {
         s
             .replace(/&/g, "&amp;")
             .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;");
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
 
     const IMAGE_RE = /!\[([^\]]*)\]\(([^)]+)\)/g;
 
