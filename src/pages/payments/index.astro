@@ -6,8 +6,11 @@ import FeeCalculator from '../../components/FeeCalculator.astro';
 import payments from '../../data/payments.json';
 import { withBase } from '../../utils/url.js';
 
-const available = import.meta.glob('/public/docs/payments/*.pdf');
-const hasDocument = (file: string) => '/public' + file in available;
+import { statSync } from 'node:fs';
+const hasDocument = (file: string) => {
+    const entry = statSync('public' + file, { throwIfNoEntry: false });
+    return entry?.isFile() && entry.size > 0;
+};
 const membership = payments.membershipFee;
 const targetFees = payments.targetFees;
 const bank = payments.bankDetails;
