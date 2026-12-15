@@ -1,21 +1,50 @@
-<input
-
-class="search"
-
-placeholder="Поиск по сайту">
-
-<button>
-
-🔍 Найти
-
-</button>
-
-<div class="search-container">
-
-<input
-id="searchInput"
-class="search-input"
-type="text"
-placeholder="Поиск по сайту">
-
+<div class="search-container" role="search">
+    <label for="document-search">Поиск по разделам документов</label>
+    <input
+        id="document-search"
+        class="search-input"
+        type="search"
+        aria-controls="document-sections"
+    />
+    <p id="document-search-status" role="status"></p>
 </div>
+
+<script>
+    const search = document.querySelector<HTMLInputElement>('#document-search');
+    const status = document.querySelector('#document-search-status');
+    const sections = document.querySelectorAll<HTMLAnchorElement>('#document-sections .document-section');
+
+    if (search && status) {
+        const normalize = (text: string) => text.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
+        const titles = Array.from(sections, section => normalize(section.querySelector('h2')?.textContent ?? ''));
+
+        function filterSections() {
+            if (!search || !status) return;
+
+            const query = normalize(search.value);
+            let hasMatches = false;
+
+            sections.forEach((section, index) => {
+                const matches = titles[index].includes(query);
+                section.hidden = !matches;
+                hasMatches ||= matches;
+            });
+
+            status.textContent = hasMatches ? '' : 'Разделы не найдены.';
+        }
+
+        search.addEventListener('input', filterSections);
+        filterSections();
+    }
+</script>
+
+<style>
+    label {
+        display: block;
+        margin-block-end: 8px;
+    }
+
+    [role='status']:empty {
+        margin: 0;
+    }
+</style>
