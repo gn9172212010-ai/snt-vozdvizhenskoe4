@@ -9,14 +9,14 @@
     </p>
 
     <input
-        id="plot-number"
+        id="plot-number" aria-label="Номер участка"
         type="number"
         min="1"
         max="70"
         placeholder="Например: 27"
     >
 
-    <div id="fee-result">
+    <div id="fee-result" aria-live="polite">
 
         Введите номер участка.
 
@@ -25,6 +25,7 @@
 </div>
 
 <script>
+import { membershipFee } from "../data/payments.json";
 
 const input =
     document.getElementById("plot-number");
@@ -37,9 +38,9 @@ const defaultFee = {
 
     category: "До 6 соток",
 
-    annual: 6500,
+    annual: membershipFee.amount,
 
-    quarter: 1625
+    quarter: membershipFee.quarterPayment
 
 };
 
@@ -106,7 +107,7 @@ input?.addEventListener("input",()=>{
     const number =
         Number(input.value);
 
-    if(!number){
+    if(input.value === "" && !input.validity.badInput){
 
         result.innerHTML =
             "Введите номер участка.";
@@ -115,7 +116,7 @@ input?.addEventListener("input",()=>{
 
     }
 
-    if(number < 1 || number > 70){
+    if(!Number.isInteger(number) || input.validity.badInput || number < 1 || number > 70){
 
         result.innerHTML =
             "Участок с таким номером отсутствует.";

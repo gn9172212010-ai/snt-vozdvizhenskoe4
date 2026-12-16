@@ -1,0 +1,14 @@
+name = "snt-cms-oauth"
+main = "worker.js"
+compatibility_date = "2026-12-16"
+
+[vars]
+EDITOR_ORIGIN = "https://gn9172212010-ai.github.io"
+
+[[durable_objects.bindings]]
+name = "AUTH_STATES"
+class_name = "OAuthStateStore"
+
+[exports.OAuthStateStore]
+type = "durable-object"
+storage = "sqlite"

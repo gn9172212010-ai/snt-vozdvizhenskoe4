@@ -22,7 +22,7 @@ import { withBase } from '../../utils/url.js';
 
         <SearchBar />
 
-        <section class="section">
+        <section id="document-sections" class="section">
             <DocumentSection
                 icon="📘"
                 title="Устав"
@@ -76,3 +76,9 @@ import { withBase } from '../../utils/url.js';
     <Footer />
 
 </MainLayout>
+
+<style>
+    #document-sections > :global([hidden]) {
+        display: none;
+    }
+</style>

@@ -4,10 +4,10 @@
 ========================================================== */
 
 :root {
-  --primary: #2f6b2f;
-  --primary-dark: #1c4d1c;
+  --primary: #245641;
+  --primary-dark: #163d30;
 
-  --background: #f5f6f7;
+  --background: #fafaf6;
   --surface: #ffffff;
 
   --text: #2c2c2c;
@@ -22,7 +22,7 @@
 
   --transition: 0.2s ease;
 
-  --content-width: 1600px;
+  --content-width: 1280px;
 }
 
 * {
@@ -852,14 +852,16 @@ footer {
 
   .main-nav {
     position: static;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
     gap: 6px;
     padding: 12px;
   }
 
   .main-nav a {
-    width: 100%;
+    min-height: 44px;
     justify-content: center;
+    text-align: center;
   }
 
   .hero {
@@ -867,7 +869,8 @@ footer {
   }
 
   .hero h1 {
-    font-size: 32px;
+    font-size: clamp(24px, 6vw, 32px);
+    overflow-wrap: anywhere;
   }
 
   .hero h2 {
@@ -886,6 +889,10 @@ footer {
   .hero-button,
   .button {
     width: 100%;
+  }
+
+  .page-hero-payments ~ .section .card .button + .button {
+    margin: 12px 0 0 !important;
   }
 
   .card,
