@@ -1,6 +1,7 @@
 <div class="fee-calculator">
 
     <h2>Калькулятор членских взносов</h2>
+    <p>Утверждённый бюджет — 517 075 ₽ на 70 участков. Размер взноса для своего участка можно проверить ниже.</p>
 
     <p>
 
@@ -9,14 +10,12 @@
     </p>
 
     <input
-        id="plot-number"
-        type="number"
-        min="1"
-        max="70"
+        id="plot-number" aria-label="Номер участка"
+        type="text" maxlength="3"
         placeholder="Например: 27"
     >
 
-    <div id="fee-result">
+    <div id="fee-result" aria-live="polite">
 
         Введите номер участка.
 
@@ -25,6 +24,7 @@
 </div>
 
 <script>
+import { membershipFee } from "../data/payments.json";
 
 const input =
     document.getElementById("plot-number");
@@ -37,9 +37,9 @@ const defaultFee = {
 
     category: "До 6 соток",
 
-    annual: 6500,
+    annual: membershipFee.amount,
 
-    quarter: 1625
+    quarter: membershipFee.quarterPayment
 
 };
 
@@ -103,10 +103,11 @@ function money(value){
 
 input?.addEventListener("input",()=>{
 
+    const plot = input.value.trim().toLowerCase();
     const number =
-        Number(input.value);
+        plot === "46а" || plot === "46a" ? 46 : /^\d{1,2}$/.test(plot) ? Number(plot) : NaN;
 
-    if(!number){
+    if(input.value === "" && !input.validity.badInput){
 
         result.innerHTML =
             "Введите номер участка.";
@@ -115,7 +116,7 @@ input?.addEventListener("input",()=>{
 
     }
 
-    if(number < 1 || number > 70){
+    if(!Number.isInteger(number) || input.validity.badInput || number < 1 || number > 70){
 
         result.innerHTML =
             "Участок с таким номером отсутствует.";
@@ -129,7 +130,7 @@ input?.addEventListener("input",()=>{
 
     result.innerHTML = `
 
-        <h3>Участок №${number}</h3>
+        <h3>Участок №${number === 46 ? "46 / 46а" : number}</h3>
 
         <p>
 

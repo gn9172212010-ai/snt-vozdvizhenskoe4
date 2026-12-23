@@ -1,0 +1,31 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import { editorPosts } from "../../utils/editorPosts.js";
+import { withBase } from "../../utils/url.js";
+
+export function getStaticPaths() {
+    return editorPosts.map(post => ({ params: { id: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const isNews = post.section === "news";
+---
+<MainLayout title={post.title} description={post.description || post.title}>
+    <Header />
+    <main class="section">
+        <article class="card bulletin">
+            <a href={withBase(isNews ? "/news" : "/announcements")}>← {isNews ? "Новости" : "Объявления"}</a>
+            <h1>{post.title}</h1>
+            <time datetime={post.date.toISOString()}>{post.date.toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" })}</time>
+            {post.body && <p>{post.body}</p>}
+            {post.photo && <img src={withBase("/media/posts/" + post.id + ".jpg")} alt={"Фото к публикации «" + post.title + "»"} />}
+        </article>
+    </main>
+    <Footer />
+</MainLayout>
+<style>
+    .bulletin { max-width: 48rem; margin-inline: auto; overflow-wrap: anywhere; }
+    .bulletin p { white-space: pre-line; }
+    .bulletin img { max-width: 100%; height: auto; display: block; margin-block: 1rem; }
+</style>

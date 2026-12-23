@@ -3,110 +3,83 @@ import organization from "../data/organization.json";
 import contacts from "../data/contacts.json";
 import { withBase } from "../utils/url.js";
 
-const current = Astro.url.pathname;
+const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
+const current = normalize(Astro.url.pathname);
+const currentFor = (path: string) => {
+    const route = normalize(path);
+    const target = normalize(withBase(path));
 
-const menu = [
-    { href: withBase("/"), label: "Главная" },
-    { href: withBase("/news"), label: "Новости" },
-    { href: withBase("/documents"), label: "Документы" },
-    { href: withBase("/payments"), label: "Взносы" },
-    { href: withBase("/voting"), label: "Голосования" },
-    { href: withBase("/gallery"), label: "Галерея" },
-    { href: withBase("/calendar"), label: "Календарь" },
-    { href: withBase("/contacts"), label: "Контакты" }
-];
----
-
-<header class="site-header">
-
-    <div class="header-top">
-
-        <a
-            class="header-logo"
-            href={withBase("/")}
-            aria-label="Перейти на главную страницу">
-
-            <img
-    src={withBase("/images/logo.png")}
-    alt="Логотип СНТ"
-    width="90"
-    height="90"
-    loading="eager"
-    decoding="async">
-
-            <div class="header-title">
-
-                <div class="site-title">
-                    {organization.shortName}
-                </div>
-
-                <p>
-                    Официальный сайт
-                </p>
-
-                <span>
-                    Сергиево-Посадский городской округ
-                </span>
-
-            </div>
-
-        </a>
-
-
-        <div class="header-contacts">
-
-            <a
-                href={contacts.phone.href}
-                title="Позвонить председателю">
-
-                📞 {contacts.phone.display}
-
-            </a>
-
-
-            <a
-                href={contacts.email.href}
-                title="Написать председателю">
-
-                ✉ {contacts.email.address}
-
-            </a>
-
-        </div>
-
-    </div>
-
-</header>
-
-
-<nav
-    class="main-nav"
-    aria-label="Главное меню">
-
-    {
-        menu.map(item => (
-            <a
-                href={item.href}
-                class={current === item.href ? "active" : undefined}
-                aria-current={current === item.href ? "page" : undefined}
-            >
-                {item.label}
-            </a>
-        ))
+    if (current === target || current === route) return "page";
+    if (route !== "/" && (current.startsWith(`${target}/`) || current.startsWith(`${route}/`))) {
+        return "location";
     }
 
-</nav>
-
-<div class="back-button-wrap">
-
-    <button
-        type="button"
-        class="back-button"
-        onclick="history.back()"
-        aria-label="Вернуться на предыдущую страницу">
-
-        ← Назад
-
-    </button>
-
-</div>
+    return undefined;
+};
+const menu = [
+    ["/", "Главная"], ["/news", "Новости"], ["/announcements", "Объявления"], ["/documents", "Документы"],
+    ["/payments", "Взносы"], ["/voting", "Голосования"], ["/gallery", "Галерея"],
+    ["/calendar", "Календарь"], ["/contacts", "Контакты"]
+];
+---
+<header class="masthead">
+    <div class="masthead-inner">
+        <a class="masthead-brand" href={withBase("/")}>
+            <img src={withBase("/images/android-chrome-192x192.png")} alt="" width="50" height="50"/>
+            <span>{currentFor("/") === "page" ? "Официальный сайт СНТ" : <>{organization.shortName}<small>Официальный сайт товарищества</small></>}</span>
+        </a>
+        <div class="masthead-contact">
+            <a href={contacts.phone.href}>{contacts.phone.display}</a>
+            <a href={contacts.email.href}>{contacts.email.address}</a>
+        </div>
+        <button id="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" hidden>Меню</button>
+    </div>
+    <nav id="primary-nav" aria-label="Главное меню">
+        <div class="masthead-links">
+            {menu.map(([path, label]) => (
+                <a href={withBase(path)} aria-current={currentFor(path)}>{label}</a>
+            ))}
+        </div>
+    </nav>
+</header>
+<script>
+    const button = document.querySelector<HTMLButtonElement>("#nav-toggle")!;
+    const nav = document.querySelector<HTMLElement>("#primary-nav")!;
+    const compact = matchMedia("(max-width: 760px)");
+    function update(open: boolean) {
+        button.hidden = !compact.matches;
+        button.setAttribute("aria-expanded", String(open));
+        nav.hidden = compact.matches && !open;
+    }
+    update(false);
+    compact.addEventListener("change", () => update(false));
+    button.addEventListener("click", () => update(nav.hidden));
+    nav.addEventListener("keydown", event => {
+        if (event.key === "Escape" && compact.matches) {
+            update(false);
+            button.focus();
+        }
+    });
+</script>
+<style>
+    .masthead { background: #fff; color: #183e32; box-shadow: none; border-bottom: 1px solid #cfd7cc; }
+    .masthead-inner, .masthead-links { max-width: var(--content-width); padding-inline: 30px; margin: auto; display: flex; align-items: center; }
+    .masthead-inner { justify-content: space-between; padding-block: 14px; gap: 14px; }
+    .masthead-brand { display: flex; align-items: center; gap: 12px; font-weight: 700; line-height: 1.3; color: #193f33; }
+    .masthead-brand img { width: 50px; height: 50px; object-fit: contain; flex-shrink: 0; }
+    .masthead-brand small { display: block; font-size: .78rem; font-weight: 450; margin-top: 4px; color: #506258; }
+    .masthead-contact { text-align: right; font-size: .9rem; }
+    .masthead-contact a { display: block; }
+    nav { border-top: 1px solid #e1e6dc; }
+    .masthead-links { flex-wrap: wrap; gap: 0 clamp(12px, 2.4vw, 36px); }
+    .masthead-links a { padding-block: 10px; color: #2b483c; font-weight: 600; font-size: 1rem; border-bottom: 3px solid transparent; }
+    .masthead-links a:is(:hover, [aria-current]) { border-color: #316447; }
+    button { border: 1px solid #aebdae; background: #fff; color: #193f33; font: inherit; border-radius: 6px; min-height: 44px; padding-inline: 14px; cursor: pointer; }
+    @media (max-width: 900px) { .masthead-inner, .masthead-links { padding-inline: 16px; } }
+    @media (max-width: 760px) {
+        .masthead-contact { display: none; }
+        .masthead-brand { gap: 8px; font-size: .93rem; }
+        .masthead-brand img { width: 36px; height: 36px; }
+        .masthead-links { display: grid; grid-template-columns: 1fr 1fr; padding-block: 8px; }
+    }
+</style>

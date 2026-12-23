@@ -6,6 +6,11 @@ import FeeCalculator from '../../components/FeeCalculator.astro';
 import payments from '../../data/payments.json';
 import { withBase } from '../../utils/url.js';
 
+import { statSync } from 'node:fs';
+const hasDocument = (file: string) => {
+    const entry = statSync('public' + file, { throwIfNoEntry: false });
+    return entry?.isFile() && entry.size > 0;
+};
 const membership = payments.membershipFee;
 const targetFees = payments.targetFees;
 const bank = payments.bankDetails;
@@ -27,7 +32,7 @@ const bank = payments.bankDetails;
 
 </section>
 
-<section class="section">
+<section class="section fees-section">
 
 
 <FeeCalculator />
@@ -60,14 +65,14 @@ const bank = payments.bankDetails;
     </strong>
 </p>
 
-<a
+{hasDocument(payments.documents.decision) && (<a
     class="button"
-    href={withBase("/docs/payments/Решение_ОСС_2026.pdf")}
+    href={withBase(payments.documents.decision)}
     target="_blank"
     rel="noopener"
 >
     📄 Открыть решение ОСС
-</a>
+</a>)}
 
 </div>
 
@@ -81,7 +86,7 @@ const bank = payments.bankDetails;
 
 {
 
-targetFees.map((item) => (
+targetFees.length === 0 ? <p>Целевые взносы пока не опубликованы.</p> : targetFees.map((item) => (
 
 <div class="target-fee">
 
@@ -149,25 +154,25 @@ targetFees.map((item) => (
 </p>
 
 
-<a
+{hasDocument(payments.documents.requisites) && (<a
     class="button"
-    href={withBase("/docs/payments/Реквизиты.pdf")}
+    href={withBase(payments.documents.requisites)}
     target="_blank"
     rel="noopener"
 >
     📄 Скачать реквизиты PDF
-</a>
+</a>)}
 
 
-<a
+{hasDocument(payments.documents.receipt) && (<a
     class="button"
-    href={withBase("/docs/payments/Квитанция.pdf")}
+    href={withBase(payments.documents.receipt)}
+    data-receipt
     target="_blank"
     rel="noopener"
-    style="margin-left:15px;"
 >
     🖨 Скачать квитанцию
-</a>
+</a>)}
 
 
 </div>
@@ -210,3 +215,17 @@ targetFees.map((item) => (
 <Footer />
 
 </MainLayout>
+
+<style>
+    @media (max-width: 900px) {
+        .fees-section > :global(.fee-calculator) {
+            margin-block-end: 24px;
+        }
+    }
+
+    @media (width > 900px) {
+        .button + [data-receipt] {
+            margin-inline-start: 15px;
+        }
+    }
+</style>

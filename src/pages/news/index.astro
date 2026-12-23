@@ -2,88 +2,22 @@
 import MainLayout from "../../layouts/MainLayout.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
-
+import PublicationCard from "../../components/PublicationCard.astro";
+import SuggestNewsForm from "../../components/SuggestNewsForm.astro";
 import path from "node:path";
 import { listNews } from "../../utils/autoContent.js";
-import { withBase } from "../../utils/url.js";
-import SuggestNewsForm from "../../components/SuggestNewsForm.astro";
+import { mergeNews } from "../../utils/editorPosts.js";
 
-const newsDir = path.join(process.cwd(), "src", "content", "news");
-const news = listNews(newsDir);
+const news = mergeNews(listNews(path.join(process.cwd(), "src", "content", "news")));
 ---
-
-<MainLayout
-    title="Новости"
-    description="Новости СНТ «Воздвиженское» НПО «Энергия». Решения правления, объявления, информация о собраниях и важных событиях.">
-
-<Header />
-
-<main>
-
-<section class="page-hero page-hero-news">
-
-    <h1>
-        Новости
-    </h1>
-
-</section>
-
-<section class="section">
-
-    <SuggestNewsForm />
-
-    {
-        news.length === 0 ? (
-
-            <div class="card">
-
-                <p>
-                    На данный момент опубликованных новостей нет.
-                </p>
-
-            </div>
-
-        ) : (
-
-            news.map((item) => (
-
-                <article class="card">
-
-                    <h2>
-                        {item.title}
-                    </h2>
-
-                    <p class="news-date">
-
-                        {item.date.toLocaleDateString("ru-RU")}
-
-                    </p>
-
-                    <p>
-
-                        {item.description}
-
-                    </p>
-
-                    <a
-                        class="button"
-                        href={withBase(`/news/${item.slug}`)}>
-
-                        Подробнее →
-
-                    </a>
-
-                </article>
-
-            ))
-
-        )
-    }
-
-</section>
-
-</main>
-
-<Footer />
-
+<MainLayout title="Новости" description="Новости СНТ «Воздвиженское» НПО «Энергия»">
+    <Header />
+    <main>
+        <section class="page-hero"><h1>Новости</h1></section>
+        <section class="section">
+            {news.length ? news.map(item => <PublicationCard item={item} />) : <p>Пока нет опубликованных новостей.</p>}
+        </section>
+        <SuggestNewsForm />
+    </main>
+    <Footer />
 </MainLayout>

@@ -1,22 +1,13 @@
 ---
-// Форма отправляет данные на Formspree (formspree.io) — сторонний бесплатный
-// сервис приёма форм для статических сайтов. Без него GitHub Pages не может
-// принять и обработать отправленные данные.
-//
-// НАСТРОЙКА (один раз):
-// 1. Зарегистрироваться на https://formspree.io (бесплатно)
-// 2. Создать новую форму (New Form), привязать к ней почту, куда должны приходить предложения
-// 3. Formspree выдаст endpoint вида https://formspree.io/f/xxxxxxxx
-// 4. Вставить этот адрес вместо FORMSPREE_ENDPOINT ниже
-
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/YOUR_FORM_ID";
+import contacts from "../data/contacts.json";
+const FORMSPREE_ENDPOINT = import.meta.env.PUBLIC_FORMSPREE_ENDPOINT || "";
 ---
 
 <div class="suggest-news-form card" id="suggest-news-form">
 
     <h2>Предложить новость</h2>
 
-    <p>Заметили что-то важное для соседей? Расскажите — мы опубликуем.</p>
+    {FORMSPREE_ENDPOINT ? <><p>Отправьте сообщение для рассмотрения правлением.</p>
 
     <form
         id="suggest-form"
@@ -64,7 +55,7 @@ const FORMSPREE_ENDPOINT = "https://formspree.io/f/YOUR_FORM_ID";
 
         <p class="form-status" id="suggest-status" role="status"></p>
 
-    </form>
+    </form></> : <p><a class="button" href={contacts.email.href + "?subject=" + encodeURIComponent("Новость для сайта СНТ")}>Написать в правление</a></p>}
 
 </div>
 

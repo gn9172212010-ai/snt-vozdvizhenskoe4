@@ -1,39 +1,13 @@
 ---
-interface Props {
-
-    title: string;
-
-    icon: string;
-
-    href: string;
-
-}
-
-const {
-
-    title,
-
-    icon,
-
-    href
-
-} = Astro.props;
+interface Props { title: string; href: string; }
+const { title, href } = Astro.props;
 ---
-
-<a
-
-    class="document-section"
-
-    href={href}
-
-    aria-label={`Открыть раздел: ${title}`}
-
->
-
-    <h2>
-
-        {icon} {title}
-
-    </h2>
-
+<a class="document-section" href={href}>
+    <h2>{title}</h2>
+    <span aria-hidden="true">→</span>
 </a>
+<style>
+    .document-section { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0; }
+    h2 { font: 600 1.12rem/1.35 system-ui, sans-serif; margin: 0; }
+    a:hover h2 { text-decoration: underline; text-underline-offset: .2em; }
+</style>

@@ -1,0 +1,13 @@
+name = "snt-chair-editor-staging"
+main = "worker.js"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+[vars]
+REPOSITORY = "gn9172212010-ai/snt-vozdvizhenskoe4"
+BRANCH = "editor-staging"
+[[durable_objects.bindings]]
+name = "EDITORS"
+class_name = "Editor"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Editor"]

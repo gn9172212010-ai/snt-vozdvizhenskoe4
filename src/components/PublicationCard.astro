@@ -1,0 +1,27 @@
+---
+import { withBase } from "../utils/url.js";
+
+interface Props {
+    item: { href: string; title: string; description?: string; date: Date; id?: string; photo?: string | null };
+    section?: string;
+    level?: "h2" | "h3";
+}
+const { item, section, level: Heading = "h2" } = Astro.props;
+---
+<article class="publication">
+    {item.photo && <img src={withBase("/media/posts/" + item.id + ".jpg")} alt="" loading="lazy" decoding="async" />}
+    <div>
+        <p class="publication-meta">{section && <span>{section} · </span>}<time datetime={item.date.toISOString()}>{item.date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" })}</time></p>
+        <Heading><a href={withBase(item.href)}>{item.title}</a></Heading>
+        {item.description && item.description !== item.title && <p>{item.description}</p>}
+    </div>
+</article>
+<style>
+    .publication { display: flex; align-items: start; gap: clamp(14px, 2vw, 26px); padding-block: 18px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+    .publication img { width: clamp(76px, 13vw, 150px); aspect-ratio: 4/3; object-fit: cover; border-radius: 7px; }
+    .publication div { min-width: 0; }
+    .publication :is(h2,h3) { margin: 0; font: 600 clamp(1.1rem, 2vw, 1.4rem)/1.3 system-ui,sans-serif; }
+    .publication a:hover { text-decoration: underline; text-underline-offset: .17em; }
+    .publication p { margin: .35rem 0 0; }
+    .publication .publication-meta { font-size: .85rem; color: #506554; margin: 0 0 .4rem; }
+</style>
