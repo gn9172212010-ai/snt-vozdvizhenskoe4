@@ -1,6 +1,7 @@
 <div class="fee-calculator">
 
     <h2>Калькулятор членских взносов</h2>
+    <p>Утверждённый бюджет — 517 075 ₽ на 70 участков. Размер взноса для своего участка можно проверить ниже.</p>
 
     <p>
 
@@ -10,9 +11,7 @@
 
     <input
         id="plot-number" aria-label="Номер участка"
-        type="number"
-        min="1"
-        max="70"
+        type="text" maxlength="3"
         placeholder="Например: 27"
     >
 
@@ -104,8 +103,9 @@ function money(value){
 
 input?.addEventListener("input",()=>{
 
+    const plot = input.value.trim().toLowerCase();
     const number =
-        Number(input.value);
+        plot === "46а" || plot === "46a" ? 46 : /^\d{1,2}$/.test(plot) ? Number(plot) : NaN;
 
     if(input.value === "" && !input.validity.badInput){
 
@@ -130,7 +130,7 @@ input?.addEventListener("input",()=>{
 
     result.innerHTML = `
 
-        <h3>Участок №${number}</h3>
+        <h3>Участок №${number === 46 ? "46 / 46а" : number}</h3>
 
         <p>
 

@@ -1,0 +1,55 @@
+import { Buffer } from "node:buffer";
+
+export const photoLimit = 400 * 1024;
+
+export function services(env, http = fetch) {
+    async function telegram(method, body) {
+        const response = await http("https://api.telegram.org/bot" + env.BOT_TOKEN + "/" + method, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+        });
+        if (!response.ok) throw Error("Telegram temporarily unavailable");
+        const data = await response.json();
+        if (!data.ok) throw Error("Telegram rejected request");
+        return data.result;
+    }
+
+    async function readPhoto(id) {
+        const file = await telegram("getFile", { file_id: id });
+        if (!file.file_path || !file.file_size || file.file_size > photoLimit) throw Error("Invalid image size");
+        const response = await http("https://api.telegram.org/file/bot" + env.BOT_TOKEN + "/" + file.file_path);
+        if (!response.ok) throw Error("Image unavailable");
+        const bytes = Buffer.from(await response.arrayBuffer());
+        if (bytes.length !== file.file_size || !bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255])))
+            throw Error("Invalid JPEG");
+        return bytes.toString("base64");
+    }
+
+    async function publish(draft) {
+        const url = "https://api.github.com/repos/" + env.REPOSITORY + "/contents/src/data/posts/" + draft.id + ".json";
+        const headers = { Authorization: "Bearer " + env.GITHUB_TOKEN, "User-Agent": "snt-chair-editor",
+            "Content-Type": "application/json" };
+        const post = { section: draft.section, text: draft.text, date: new Date(draft.created).toISOString(),
+            photo: draft.photo ? await readPhoto(draft.photo) : null };
+        const content = Buffer.from(JSON.stringify(post)).toString("base64");
+        const response = await http(url, { method: "PUT", headers,
+            body: JSON.stringify({ branch: env.BRANCH, message: "Материал правления СНТ", content }) });
+        if (response.status === 201) return;
+        // A retry after a lost response must match the original file byte for byte.
+        if ([409, 422].includes(response.status)) {
+            const existing = await http(url + "?ref=" + encodeURIComponent(env.BRANCH), { headers });
+            if (existing.ok && (await existing.json()).content?.replace(/\s/g, "") === content) return;
+        }
+        throw Error("Publication not confirmed");
+    }
+
+    return {
+        publish,
+        send: (chat_id, text, buttons) => telegram("sendMessage", { chat_id, text,
+            ...(buttons ? { reply_markup: { inline_keyboard: buttons } } : {}) }),
+        previewPhoto: (chat_id, photo) => telegram("sendPhoto", { chat_id, photo }),
+        async ack(id) {
+            // Telegram can expire button acknowledgements before redelivering a webhook.
+            try { await telegram("answerCallbackQuery", { callback_query_id: id }); } catch {}
+        }
+    };
+}

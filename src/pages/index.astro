@@ -7,9 +7,10 @@ import announcement from "../data/announcement.json";
 import contacts from "../data/contacts.json";
 import { withBase } from "../utils/url.js";
 import { listNews } from "../utils/autoContent.js";
+import { mergeNews } from "../utils/editorPosts.js";
 import "../styles/home.css";
 
-const latestNews = listNews(path.join(process.cwd(), "src", "content", "news")).slice(0, 3);
+const latestNews = mergeNews(listNews(path.join(process.cwd(), "src", "content", "news"))).slice(0, 3);
 const sections = [
     { href: "/voting", title: "Голосования", detail: "Вопросы общего собрания" },
     { href: "/calendar", title: "Календарь", detail: "Собрания и мероприятия" },
@@ -66,7 +67,7 @@ const sections = [
             {latestNews.length ? latestNews.map(item => (
                 <article>
                     <time datetime={item.date.toISOString()}>{item.date.toLocaleDateString("ru-RU")}</time>
-                    <h3><a href={withBase(`/news/${item.slug}`)}>{item.title}</a></h3>
+                    <h3><a href={withBase(item.href)}>{item.title}</a></h3>
                     <p>{item.description}</p>
                 </article>
             )) : <p>Пока нет опубликованных новостей.</p>}

@@ -1,0 +1,25 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import announcement from "../../data/announcement.json";
+import { editorPosts } from "../../utils/editorPosts.js";
+import { withBase } from "../../utils/url.js";
+const posts = editorPosts.filter(post => post.section === "announcements");
+---
+<MainLayout title="Объявления" description="Объявления правления СНТ «Воздвиженское»">
+    <Header />
+    <main>
+        <section class="page-hero"><h1>Объявления</h1></section>
+        <section class="section">
+            {announcement.enabled && <aside class="card"><p>{announcement.text}</p><a href={withBase(announcement.linkHref)}>{announcement.linkLabel}</a></aside>}
+            {posts.map(post => <article class="card">
+                <time datetime={post.date.toISOString()}>{post.date.toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" })}</time>
+                <h2><a href={withBase(post.href)}>{post.title}</a></h2>
+                {post.description && <p>{post.description}</p>}
+            </article>)}
+            {!posts.length && !announcement.enabled && <p>Пока нет объявлений.</p>}
+        </section>
+    </main>
+    <Footer />
+</MainLayout>

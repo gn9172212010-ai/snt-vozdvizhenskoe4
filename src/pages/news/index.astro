@@ -5,11 +5,12 @@ import Footer from "../../components/Footer.astro";
 
 import path from "node:path";
 import { listNews } from "../../utils/autoContent.js";
+import { mergeNews } from "../../utils/editorPosts.js";
 import { withBase } from "../../utils/url.js";
 import SuggestNewsForm from "../../components/SuggestNewsForm.astro";
 
 const newsDir = path.join(process.cwd(), "src", "content", "news");
-const news = listNews(newsDir);
+const news = mergeNews(listNews(newsDir));
 ---
 
 <MainLayout
@@ -67,7 +68,7 @@ const news = listNews(newsDir);
 
                     <a
                         class="button"
-                        href={withBase(`/news/${item.slug}`)}>
+                        href={withBase(item.href)}>
 
                         Подробнее →
 
