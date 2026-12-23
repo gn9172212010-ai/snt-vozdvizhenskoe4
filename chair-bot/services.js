@@ -43,7 +43,7 @@ export function services(env, http = fetch) {
     }
 
     return {
-        publish,
+        publish, readPhoto,
         send: (chat_id, text, buttons) => telegram("sendMessage", { chat_id, text,
             ...(buttons ? { reply_markup: { inline_keyboard: buttons } } : {}) }),
         previewPhoto: (chat_id, photo) => telegram("sendPhoto", { chat_id, photo }),

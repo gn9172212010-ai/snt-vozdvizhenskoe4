@@ -1,78 +1,36 @@
 ---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import MainLayout from "../../layouts/MainLayout.astro";
 import Header from "../../components/Header.astro";
 import Footer from "../../components/Footer.astro";
 
-const images = import.meta.glob(
-    "../../assets/gallery/**/*.{jpg,jpeg,png,webp,avif}",
-    {
-        eager: true,
-        import: "default"
-    }
-);
-
-const gallery = {};
-
-for (const path in images) {
-
-    const match = path.match(/gallery\/([^/]+)\//);
-
-    if (!match) continue;
-
-    const year = match[1];
-
-    if (!gallery[year]) gallery[year] = [];
-
-    gallery[year].push(images[path]);
-
+const images = import.meta.glob<ImageMetadata>("../../assets/gallery/**/*.{jpg,jpeg,png,webp,avif}", { eager: true, import: "default" });
+const gallery = new Map<string, { image: ImageMetadata; illustration: boolean }[]>();
+for (const [path, image] of Object.entries(images)) {
+    const year = path.match(/gallery\/([^/]+)\//)?.[1];
+    if (!year) continue;
+    const items = gallery.get(year) || [];
+    items.push({ image, illustration: path.endsWith("/photo_33_2026-07-17_10-16-13.jpg") });
+    gallery.set(year, items);
 }
-
-const years = Object.keys(gallery).sort().reverse();
 ---
-
 <MainLayout title="Фотогалерея">
-
-<Header />
-
-<main>
-
-<h1>Фотогалерея</h1>
-
-{
-years.map(year => (
-
-<section class="section">
-
-<h2>{year}</h2>
-
-<div class="gallery-grid">
-
-{
-gallery[year].map(image => (
-
-<a
-href={image.src}
-target="_blank">
-
-<img
-src={image.src}
-loading="lazy"
-alt="Фото СНТ"/>
-
-</a>
-
-))
-}
-
-</div>
-
-</section>
-
-))
-}
-
-</main>
-
-<Footer />
-
+    <Header />
+    <main>
+        <section class="page-hero"><h1>Фотогалерея</h1></section>
+        {Array.from(gallery.keys()).sort().reverse().map(year => <section class="section">
+            <h2>{year}</h2>
+            <div class="gallery-grid">{gallery.get(year)?.map(({ image, illustration }, index) => <figure>
+                <a href={image.src} target="_blank" rel="noopener" aria-label={`Открыть изображение ${index + 1} за ${year} год`}>
+                    <Image src={image} width={560} format="webp" loading="lazy" alt={illustration ? "Иллюстрация улицы в тумане" : `Изображение ${index + 1} из галереи ${year} года`} />
+                </a>
+                {illustration && <figcaption>Иллюстрация</figcaption>}
+            </figure>)}</div>
+        </section>)}
+    </main>
+    <Footer />
 </MainLayout>
+<style>
+    figcaption { margin-top: .4em; color: #516256; font-size: .9rem; }
+</style>

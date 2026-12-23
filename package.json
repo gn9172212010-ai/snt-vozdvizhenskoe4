@@ -9,7 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test:chair": "node --test chair-bot/publish.test.js chair-bot/setup.test.js"
+    "test:chair": "node --test chair-bot/publish.test.js chair-bot/setup.test.js chair-bot/local-poll.test.js"
   },
   "dependencies": {
     "astro": "^5.18.2"

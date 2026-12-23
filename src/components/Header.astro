@@ -25,8 +25,8 @@ const menu = [
 <header class="masthead">
     <div class="masthead-inner">
         <a class="masthead-brand" href={withBase("/")}>
-            <img src={withBase("/images/logo.png")} alt="" width="50" height="50"/>
-            <span>{organization.shortName}<small>Официальный сайт товарищества</small></span>
+            <img src={withBase("/images/android-chrome-192x192.png")} alt="" width="50" height="50"/>
+            <span>{currentFor("/") === "page" ? "Официальный сайт СНТ" : <>{organization.shortName}<small>Официальный сайт товарищества</small></>}</span>
         </a>
         <div class="masthead-contact">
             <a href={contacts.phone.href}>{contacts.phone.display}</a>
