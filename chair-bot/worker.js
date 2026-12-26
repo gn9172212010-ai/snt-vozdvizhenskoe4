@@ -1,9 +1,23 @@
-import { services, photoLimit } from "./services.js";
+import { menu, keyboard } from "./menu.js";
+import { approvedIds, services, photoLimit } from "./services.js";
+import { routeFees } from "./fee-flow.js";
 
 const sections = { news: "Новости", announcements: "Объявления" };
 const day = 24 * 60 * 60 * 1000;
 const privateData = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[ ()-]*){10,}|(?:паспорт|пароль|код ворот|снилс)\s*[:№\d]/iu;
 const button = (text, callback_data) => ({ text, callback_data });
+
+function isAnnouncement(message, env) {
+    return message?.chat?.type === "supergroup" && message.is_topic_message === true &&
+        typeof env.ANNOUNCEMENTS_CHAT_ID === "string" && /^-100\d+$/.test(env.ANNOUNCEMENTS_CHAT_ID) &&
+        typeof env.ANNOUNCEMENTS_TOPIC_ID === "string" && /^[1-9]\d*$/.test(env.ANNOUNCEMENTS_TOPIC_ID) &&
+        Number.isSafeInteger(message.chat.id) && String(message.chat.id) === env.ANNOUNCEMENTS_CHAT_ID &&
+        Number.isSafeInteger(message.message_thread_id) && String(message.message_thread_id) === env.ANNOUNCEMENTS_TOPIC_ID &&
+        Number.isSafeInteger(message.message_id) && message.message_id > 0 &&
+        Number.isSafeInteger(message.date) && message.date > 0 && message.date < 8.64e12 &&
+        !message.sender_chat && message.from?.is_bot === false && Number.isSafeInteger(message.from.id) &&
+        approvedIds(env.EDITOR_IDS).includes(String(message.from.id));
+}
 
 export default {
     async fetch(request, env) {
@@ -13,11 +27,17 @@ export default {
             return new Response(null, { status: 403 });
         let update;
         try { update = await request.json(); } catch { return new Response(null, { status: 400 }); }
+        if (!Number.isSafeInteger(update?.update_id)) return new Response("ok");
+        if (!update.callback_query && isAnnouncement(update.message, env)) {
+            const topic = "announcements:" + update.message.chat.id + ":" + update.message.message_thread_id;
+            const editor = env.EDITORS.get(env.EDITORS.idFromName(topic));
+            return editor.fetch("https://internal/event", { method: "POST", body: JSON.stringify(update) });
+        }
         const event = update?.callback_query || update?.message;
         const chat = update?.callback_query ? event.message?.chat : event?.chat;
-        const editors = (env.EDITOR_IDS || "").split(",").map(id => id.trim());
-        if (!Number.isSafeInteger(update?.update_id) || chat?.type !== "private" ||
-            !Number.isSafeInteger(chat.id) || chat.id !== event.from?.id || !editors.includes(String(chat.id))) {
+        const editors = [...approvedIds(env.EDITOR_IDS), ...approvedIds(env.FEE_EDITOR_IDS)];
+        if (chat?.type !== "private" || !Number.isSafeInteger(chat.id) || chat.id !== event.from?.id ||
+            !editors.includes(String(chat.id))) {
             return new Response("ok");
         }
         const editor = env.EDITORS.get(env.EDITORS.idFromName(String(chat.id)));
@@ -28,6 +48,7 @@ export default {
 export class Editor {
     constructor(ctx, env) {
         this.store = ctx.storage;
+        this.env = env;
         this.api = services(env);
         this.queue = Promise.resolve();
     }
@@ -39,7 +60,9 @@ export class Editor {
     async fetch(request) {
         const update = await request.json();
         try {
-            await this.run(() => handle(update, this.store, this.api));
+            await this.run(() => !update.callback_query && isAnnouncement(update.message, this.env)
+                ? importAnnouncement(update.message, this.store, this.api)
+                : handle(update, this.store, this.api));
             return new Response("ok");
         } catch {
             return new Response("Retry later", { status: 503 });
@@ -47,8 +70,15 @@ export class Editor {
     }
     async alarm() {
         await this.run(async () => {
-            const state = await this.store.get("state");
-            if (state && state.expires <= Date.now()) await this.store.deleteAll();
+            const now = Date.now();
+            let next = Infinity;
+            for (const key of ["state", "fees"]) {
+                const state = await this.store.get(key);
+                if (!state) continue;
+                if (state.expires <= now) await this.store.delete(key);
+                else next = Math.min(next, state.expires);
+            }
+            if (Number.isFinite(next)) await this.store.setAlarm(next);
         });
     }
 }
@@ -56,35 +86,95 @@ export class Editor {
 function readMaterial(message) {
     if (typeof message.text !== "string" && !Array.isArray(message.photo)) return null;
     const text = (message.text || message.caption || "").trim();
-    const photo = message.photo?.filter(p => p.file_id && p.file_size > 0 && p.file_size <= photoLimit).at(-1);
+    const photo = Array.isArray(message.photo) && message.photo.filter(p =>
+        typeof p?.file_id === "string" && p.file_id && p.file_size > 0 && p.file_size <= photoLimit)
+        .reduce((largest, p) => p.file_size > (largest?.file_size ?? 0) ? p : largest, null);
     if (!text || text.length > 3000 || text.split("\n")[0].length > 140 || privateData.test(text) ||
-        message.forward_origin || message.media_group_id || (message.photo && !photo)) return null;
+        message.forward_origin || message.media_group_id || message.has_protected_content || (message.photo && !photo)) return null;
     return { id: crypto.randomUUID(), created: Date.now(), text, photo: photo?.file_id || null };
+}
+
+async function importAnnouncement(message, store, api) {
+    if (message.text?.startsWith("/") || message.caption?.startsWith("/") || message.via_bot ||
+        message.reply_to_message && !(message.reply_to_message.forum_topic_created &&
+            message.reply_to_message.message_id === message.message_thread_id) ||
+        message.external_reply || message.quote || message.reply_to_story ||
+        [...(message.entities || []), ...(message.caption_entities || [])].some(entity =>
+            ["phone_number", "email", "mention", "text_mention", "text_link"].includes(entity.type))) return;
+    const draft = readMaterial(message);
+    if (!draft) return;
+    const original = `${message.chat.id}:${message.message_thread_id}:${message.message_id}`;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(original));
+    const id = "telegram-" + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (await store.get(id)) return;
+    await api.publish({ ...draft, id, section: "announcements", created: message.date * 1000 });
+    await store.put(id, true);
 }
 
 export async function handle(update, store, api) {
     const callback = update.callback_query;
     const message = callback?.message || update.message;
     const chat = message.chat.id;
+    if (await routeFees(update, store, api)) return;
     const state = await store.get("state");
     if (state?.expires > Date.now() && update.update_id <= state.lastUpdate) return;
-    let draft = state?.draft;
+    const active = state?.expires > Date.now();
+    let pending = active ? state.pending : null;
+    const canPost = api.canPublishPosts?.(chat) === true;
+    const canFees = api.canManageFees?.(chat) === true;
+    const home = keyboard(canPost, canFees);
+    const editing = keyboard(canPost, canFees, true);
+    let draft = active ? state.draft : null;
     if (draft && Date.now() - draft.created >= day) draft = null;
     const say = (text, buttons) => api.send(chat, text, buttons);
-    if (callback) {
+    const text = callback ? null : message.text;
+    async function preview() {
+        if (draft.photo) await api.previewPhoto(chat, draft.photo);
+        await say(sections[draft.section] + "\n\n" + draft.text +
+            "\n\nПроверьте текст, фото, личные данные и согласие на публикацию.", [
+                [button("Проверено · опубликовать", "confirm:" + draft.id)],
+                [button("Отмена", "cancel:" + draft.id)]
+            ]);
+    }
+    if (["/start", "/cancel", menu.home, menu.back, menu.cancel].includes(text)) {
+        draft = null;
+        pending = null;
+        await say(text === "/start" ? "Выберите действие в главном меню." : "Черновик закрыт. Выберите действие.", home);
+    } else if (text === menu.help || text === menu.status) {
+        const status = draft ? "Есть черновик. Публикация требует подтверждения." :
+            pending ? "Ожидается материал для черновика." : "Открытых черновиков публикаций нет.";
+        await say(text === menu.status ? status : "Выберите раздел в главном меню и следуйте подсказкам. «Отмена» закрывает черновик. " + status,
+            pending || draft ? editing : home);
+    } else if (!canPost) {
+        // Financial authorization does not grant access to ordinary publication.
+        if (callback) await api.ack(callback.id);
+        await say("Выберите доступный раздел.", home);
+    } else if (text === menu.news || text === menu.announcements) {
+        draft = null;
+        pending = text === menu.news ? "news" : "announcements";
+        await say("Раздел «" + sections[pending] + "». Пришлите текст или фото с подписью. Первая строка станет заголовком.", editing);
+    } else if (text === menu.photo) {
+        if (draft) {
+            draft.id = crypto.randomUUID();
+            pending = "photo";
+            await say("Пришлите одно фото для текущего черновика. После этого проверьте новый предпросмотр.", editing);
+        } else {
+            await say("Откройте «Предложить новость» или «Объявление» и пришлите фотографию с подписью. К готовому черновику можно прикрепить одно фото без подписи.", home);
+        }
+    } else if (text === menu.fees) {
+        await say("Выберите доступный раздел.", home);
+    } else if (callback) {
         await api.ack(callback.id);
         const [action, id] = (callback.data || "").split(":");
         if (!draft || draft.id !== id) {
             await say("Этот черновик уже закрыт. Пришлите новый материал.");
         } else if (action === "cancel") {
             draft = null;
-            await say("Черновик отменён.");
+            pending = null;
+            await say("Черновик отменён.", home);
         } else if (Object.hasOwn(sections, action) && !draft.section) {
-            if (draft.photo) await api.previewPhoto(chat, draft.photo);
-            await say(sections[action] + "\n\n" + draft.text +
-                "\n\nТекст и фото будут общедоступны. Убедитесь, что убраны личные сведения и коды, а люди на фото согласны на публикацию.",
-                [[button("Проверено · опубликовать", "confirm:" + id)], [button("Отмена", "cancel:" + id)]]);
             draft.section = action;
+            await preview();
         } else if (action === "confirm" && draft.section) {
             try {
                 await api.publish(draft);
@@ -93,15 +183,23 @@ export async function handle(update, store, api) {
                 return; // The same confirmation can be retried with its stable publication ID.
             }
             draft = null;
-            await say("Материал записан в ветку публикаций. В рабочем режиме он появится на сайте после сборки.");
+            await say("Материал записан в ветку публикаций. В рабочем режиме он появится на сайте после сборки.", home);
         }
-    } else if (message.text === "/start" || message.text === "/cancel") {
-        draft = null;
-        await say(message.text === "/cancel" ? "Черновик отменён." :
-            "Пришлите текст или одну фотографию с подписью. Первая строка станет заголовком. Для отмены отправьте /cancel.");
+    } else if (pending === "photo" && draft) {
+        const candidate = message.photo && readMaterial({ ...message, text: draft.text });
+        if (candidate?.photo && !message.caption) {
+            draft.photo = candidate.photo;
+            pending = null;
+            if (draft.section) await preview();
+            else await say("Выберите раздел", [Object.entries(sections).map(([key, label]) => button(label, key + ":" + draft.id))]);
+        } else await say("Нужно одно фото без подписи. Чтобы выйти, нажмите «Отмена».", editing);
     } else {
         draft = readMaterial(message);
-        if (draft) {
+        if (draft && Object.hasOwn(sections, pending)) {
+            draft.section = pending;
+            pending = null;
+            await preview();
+        } else if (draft) {
             await say("Выберите раздел", [Object.entries(sections).map(([key, label]) => button(label, key + ":" + draft.id))]);
         } else {
             await say("Черновик сброшен. Пришлите текст до 3000 знаков, заголовок до 140. Можно добавить одно фото с подписью. Уберите личные данные и коды. Альбомы, документы и пересылки не принимаются.");
@@ -109,5 +207,5 @@ export async function handle(update, store, api) {
     }
     const expires = Date.now() + day;
     await store.setAlarm(expires);
-    await store.put("state", { draft, expires, lastUpdate: update.update_id });
+    await store.put("state", { draft, pending, expires, lastUpdate: update.update_id });
 }

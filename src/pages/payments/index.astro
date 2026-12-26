@@ -11,7 +11,7 @@ const hasDocument = (file: string) => {
     const entry = statSync('public' + file, { throwIfNoEntry: false });
     return entry?.isFile() && entry.size > 0;
 };
-const membership = payments.membershipFee;
+
 const targetFees = payments.targetFees;
 const bank = payments.bankDetails;
 ---
@@ -36,46 +36,6 @@ const bank = payments.bankDetails;
 
 
 <FeeCalculator />
-
-
-<div class="card">
-
-<h2>
-    Членские взносы
-</h2>
-
-<p>
-    Размер:
-    <strong>
-        {membership.amount} {membership.unit}
-    </strong>
-</p>
-
-<p>
-    Период оплаты:
-    <strong>
-        {membership.paymentPeriod}
-    </strong>
-</p>
-
-<p>
-    Основание:
-    <strong>
-        {membership.protocol}
-    </strong>
-</p>
-
-{hasDocument(payments.documents.decision) && (<a
-    class="button"
-    href={withBase(payments.documents.decision)}
-    target="_blank"
-    rel="noopener"
->
-    📄 Открыть решение ОСС
-</a>)}
-
-</div>
-
 
 
 <div class="card">
@@ -188,7 +148,7 @@ targetFees.length === 0 ? <p>Целевые взносы пока не опуб�
 <ul>
 
 <li>
-    Членские взносы уплачиваются ежегодно.
+    Год и периодичность оплаты указаны в калькуляторе для выбранного участка.
 </li>
 
 <li>

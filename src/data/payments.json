@@ -1,15 +1,6 @@
 {
   "lastUpdated": "2026-06-29",
 
-  "membershipFee": {
-    "amount": 6500,
-    "unit": "руб./год",
-    "quarterPayment": 1625,
-    "paymentPeriod": "Ежегодно или поквартально",
-    "appliesTo": "Для участков площадью до 6 соток включительно",
-    "protocol": "Решение Общего собрания членов СНТ от 13.06.2026"
-  },
-
   "targetFees": [],
 
   "bankDetails": {

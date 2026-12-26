@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import worker, { handle } from "./worker.js";
+import { menu } from "./menu.js";
 import { services } from "./services.js";
 
 // The local exercise accepts only these fictional captions and a bot-issued sample.
@@ -57,7 +58,7 @@ export async function openLocalPoll(env, http = fetch) {
             (await telegram("getWebhookInfo")).url || (get("bot") && get("bot") !== bot.id))
             throw Error("Проверьте имя тестового бота, его webhook и папку испытания.");
         put("bot", bot.id);
-        const api = services({ BOT_TOKEN: env.BOT_TOKEN }, http);
+        const api = services({ BOT_TOKEN: env.BOT_TOKEN, EDITOR_IDS: env.EDITOR_IDS }, http);
         const posts = join(root, "posts");
         mkdirSync(posts, { recursive: true, mode: 0o700 });
         async function authorized(update) {
@@ -72,7 +73,7 @@ export async function openLocalPoll(env, http = fetch) {
                 put("samples:" + chat, sent.photo.map(photo => photo.file_unique_id));
                 return;
             }
-            if (msg?.photo && msg.caption === sampleCaption) {
+            if (msg?.photo && (!msg.caption || msg.caption === sampleCaption)) {
                 const ids = get("samples:" + chat) || [];
                 // Only the actual renditions previously issued by this test bot qualify.
                 const photos = msg.photo.filter(photo => ids.includes(photo.file_unique_id));
@@ -82,14 +83,14 @@ export async function openLocalPoll(env, http = fetch) {
                     await api.send(chat, "Получите образец командой /sample и перешлите его сюда.");
                     return;
                 }
-            } else if (msg && ![sampleText, "/start", "/cancel"].includes(msg.text)) {
+            } else if (msg && ![sampleText, "/start", "/cancel", ...Object.values(menu)].includes(msg.text)) {
                 await api.send(chat, "Для текстового теста скопируйте сообщение целиком:\n\n" + sampleText +
                     "\n\nДля теста фото отправьте /sample и перешлите сюда полученное фото с подписью.");
                 return;
             }
-            const key = "draft:" + chat;
+            const key = name => "draft:" + chat + (name === "state" ? "" : ":" + name);
             await handle(update, {
-                get: () => get(key), put: (_, value) => put(key, value), setAlarm: () => {}
+                get: name => get(key(name)), put: (name, value) => put(key(name), value), setAlarm: () => {}
             }, {
                 ...api,
                 send: (id, text, buttons) => api.send(id,
@@ -101,7 +102,7 @@ export async function openLocalPoll(env, http = fetch) {
                 }
             });
         }
-        // Route polling input through the same private-chat and sender allowlist as the webhook.
+        // This test adapter exercises private editing only. It deliberately has no group import configuration.
         const localEnv = { EDITOR_IDS: env.EDITOR_IDS, WEBHOOK_SECRET: randomUUID(), EDITORS: {
             idFromName: id => id,
             get: () => ({ async fetch(_, opts) { await authorized(JSON.parse(opts.body)); return new Response("ok"); } })

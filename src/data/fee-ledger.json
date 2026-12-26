@@ -1,0 +1,510 @@
+{
+  "versions": [
+    {
+      "id": "2026-original",
+      "year": 2026,
+      "effective": null,
+      "protocol": "Решение Общего собрания членов СНТ от 13.06.2026",
+      "protocolPath": "/docs/protocols/protocol-13-06-2026.pdf",
+      "budgetKopecks": 51707500,
+      "terms": "Ежегодно или поквартально",
+      "deadline": "До 15 числа месяца, следующего за отчётным кварталом.",
+      "note": "На 2026 год пени не начисляются (решение Общего собрания от 13.06.2026).",
+      "rows": [
+        {
+          "plot": 1,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 2,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 3,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 4,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 5,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 6,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 7,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 8,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 9,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 10,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 11,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 793000,
+          "quarter": 198250
+        },
+        {
+          "plot": 12,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 13,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 994500,
+          "quarter": 248625
+        },
+        {
+          "plot": 14,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 871000,
+          "quarter": 217750
+        },
+        {
+          "plot": 15,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 16,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 17,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 18,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 19,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 20,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 21,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 22,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 23,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 24,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 25,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 26,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 27,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 1228500,
+          "quarter": 307125
+        },
+        {
+          "plot": 28,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 1300000,
+          "quarter": 325000
+        },
+        {
+          "plot": 29,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 30,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 31,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 32,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 33,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 34,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 35,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 36,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 37,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 38,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 871000,
+          "quarter": 217750
+        },
+        {
+          "plot": 39,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 871000,
+          "quarter": 217750
+        },
+        {
+          "plot": 40,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 41,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 42,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 43,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 44,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 45,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 46,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 910000,
+          "quarter": 227500
+        },
+        {
+          "plot": 47,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 48,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 799500,
+          "quarter": 199875
+        },
+        {
+          "plot": 49,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 50,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 51,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 52,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 53,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 54,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 55,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 56,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 871000,
+          "quarter": 217750
+        },
+        {
+          "plot": 57,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 871000,
+          "quarter": 217750
+        },
+        {
+          "plot": 58,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 59,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 60,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 61,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 62,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 63,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 64,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 65,
+          "period": "quarterly",
+          "annual": 650000,
+          "quarter": 162500,
+          "category": "До 6 соток"
+        },
+        {
+          "plot": 66,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 1300000,
+          "quarter": 325000
+        },
+        {
+          "plot": 67,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 1092000,
+          "quarter": 273000
+        },
+        {
+          "plot": 68,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 1397500,
+          "quarter": 349375
+        },
+        {
+          "plot": 69,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 988000,
+          "quarter": 247000
+        },
+        {
+          "plot": 70,
+          "period": "quarterly",
+          "category": "Более 6 соток",
+          "annual": 1449500,
+          "quarter": 362375
+        }
+      ]
+    }
+  ],
+  "active": {
+    "2026": "2026-original"
+  }
+}

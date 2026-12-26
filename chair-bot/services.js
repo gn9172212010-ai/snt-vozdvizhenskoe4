@@ -1,6 +1,12 @@
 import { Buffer } from "node:buffer";
+import { feeServices } from "./fee-services.js";
 
 export const photoLimit = 400 * 1024;
+
+export function approvedIds(value) {
+    if (typeof value !== "string" || !/^\s*[1-9]\d*(?:\s*,\s*[1-9]\d*)*\s*$/.test(value)) return [];
+    return value.split(",").map(id => id.trim());
+}
 
 export function services(env, http = fetch) {
     async function telegram(method, body) {
@@ -43,9 +49,12 @@ export function services(env, http = fetch) {
     }
 
     return {
+        ...feeServices(env, http),
+        canPublishPosts: id => approvedIds(env.EDITOR_IDS).includes(String(id)),
+        canManageFees: id => approvedIds(env.FEE_EDITOR_IDS).includes(String(id)),
         publish, readPhoto,
         send: (chat_id, text, buttons) => telegram("sendMessage", { chat_id, text,
-            ...(buttons ? { reply_markup: { inline_keyboard: buttons } } : {}) }),
+            ...(buttons ? { reply_markup: Array.isArray(buttons) ? { inline_keyboard: buttons } : buttons } : {}) }),
         previewPhoto: (chat_id, photo) => telegram("sendPhoto", { chat_id, photo }),
         async ack(id) {
             // Telegram can expire button acknowledgements before redelivering a webhook.

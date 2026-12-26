@@ -1,185 +1,77 @@
-<div class="fee-calculator">
+---
+import ledger from "../data/fee-ledger.json";
+import { withBase } from "../utils/url.js";
 
+const versions = Object.entries(ledger.active).map(([year, id]) => {
+    const version = ledger.versions.find(v => v.id === id && String(v.year) === year);
+    if (!version || version.rows.length !== 70 ||
+        version.rows.some((row, index) => row.plot !== index + 1 || !Number.isSafeInteger(row.annual) ||
+            (row.period === "quarterly" ? row.quarter * 4 !== row.annual : row.period !== "annual" || row.quarter !== null)) ||
+        version.rows.reduce((sum, row) => sum + row.annual, 0) !== version.budgetKopecks) {
+        throw Error("Ошибка реестра взносов за " + year);
+    }
+    return version;
+}).sort((a,b) => b.year - a.year);
+const rubles = (amount: number) => (amount / 100).toLocaleString("ru-RU") + " ₽";
+---
+<section class="fee-calculator">
     <h2>Калькулятор членских взносов</h2>
-    <p>Утверждённый бюджет — 517 075 ₽ на 70 участков. Размер взноса для своего участка можно проверить ниже.</p>
-
-    <p>
-
-        Введите номер участка:
-
-    </p>
-
-    <input
-        id="plot-number" aria-label="Номер участка"
-        type="text" maxlength="3"
-        placeholder="Например: 27"
-    >
-
-    <div id="fee-result" aria-live="polite">
-
-        Введите номер участка.
-
-    </div>
-
-</div>
-
+    <label for="fee-year">Год начисления</label>
+    <select id="fee-year">
+        {versions.map(version => <option value={version.year} data-effective={version.effective}>{version.year}</option>)}
+    </select>
+    {versions.map((version, index) => (
+        <div data-year={version.year} data-rates={JSON.stringify(version.rows)} hidden={index !== 0}>
+            <p>Утверждённый бюджет — {rubles(version.budgetKopecks)} на {version.rows.length} участков.</p>
+            {version.effective && <p>Дата начала действия — {version.effective.split("-").reverse().join(".")}</p>}
+            <p><a href={withBase(version.protocolPath)} target="_blank" rel="noopener">{version.protocol} ↗</a></p>
+            {version.terms && <p>{version.terms}</p>}
+            {version.deadline && <p>{version.deadline}</p>}
+            {version.note && <p>{version.note}</p>}
+        </div>
+    ))}
+    <label for="plot-number">Номер участка</label>
+    <input type="text" id="plot-number" placeholder="Например, 27 или 46а" autocomplete="off" />
+    <div id="fee-result" aria-live="polite">Введите номер участка.</div>
+</section>
+<style>
+    select { font: inherit; margin: 0 0 14px 8px; border: 1px solid #8c9e96; border-radius: 6px; padding: 8px; background: white; color: inherit; }
+    a { text-decoration: underline; text-underline-offset: .15em; }
+    .fee-calculator p { margin-bottom: .6em; }
+    #fee-result { white-space: pre-line; }
+</style>
 <script>
-import { membershipFee } from "../data/payments.json";
+    const year = document.querySelector<HTMLSelectElement>("#fee-year")!;
+    const input = document.querySelector<HTMLInputElement>("#plot-number")!;
+    const result = document.querySelector<HTMLElement>("#fee-result")!;
+    const panels = document.querySelectorAll<HTMLElement>(".fee-calculator [data-year]");
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(new Date());
+    const active = Array.from(year.options).find(option => (option.dataset.effective || option.value + "-01-01") <= today);
+    if (active) year.value = active.value;
+    const money = (amount: number) => (amount / 100).toLocaleString("ru-RU", {
+        minimumFractionDigits: amount % 100 ? 2 : 0
+    }) + " ₽";
 
-const input =
-    document.getElementById("plot-number");
-
-const result =
-    document.getElementById("fee-result");
-
-
-const defaultFee = {
-
-    category: "До 6 соток",
-
-    annual: membershipFee.amount,
-
-    quarter: membershipFee.quarterPayment
-
-};
-
-
-const plots = {
-
-    11:{category:"Более 6 соток",annual:7930,quarter:1982.50},
-
-    13:{category:"Более 6 соток",annual:9945,quarter:2486.25},
-
-    14:{category:"Более 6 соток",annual:8710,quarter:2177.50},
-
-    27:{category:"Более 6 соток",annual:12285,quarter:3071.25},
-
-    28:{category:"Более 6 соток",annual:13000,quarter:3250},
-
-    38:{category:"Более 6 соток",annual:8710,quarter:2177.50},
-
-    39:{category:"Более 6 соток",annual:8710,quarter:2177.50},
-
-    46:{category:"Более 6 соток",annual:9100,quarter:2275},
-
-    48:{category:"Более 6 соток",annual:7995,quarter:1998.75},
-
-    56:{category:"Более 6 соток",annual:8710,quarter:2177.50},
-
-    57:{category:"Более 6 соток",annual:8710,quarter:2177.50},
-
-    66:{category:"Более 6 соток",annual:13000,quarter:3250},
-
-    67:{category:"Более 6 соток",annual:10920,quarter:2730},
-
-    68:{category:"Более 6 соток",annual:13975,quarter:3493.75},
-
-    69:{category:"Более 6 соток",annual:9880,quarter:2470},
-
-    70:{category:"Более 6 соток",annual:14495,quarter:3623.75}
-
-};
-
-
-function money(value){
-
-    return value.toLocaleString(
-
-        "ru-RU",
-
-        {
-
-            minimumFractionDigits:
-                value % 1 ? 2 : 0,
-
-            maximumFractionDigits:2
-
+    function update() {
+        const value = input.value.trim();
+        const plot = /^46[аa]$/iu.test(value) ? 46 : /^[1-9]\d?$/.test(value) ? Number(value) : 0;
+        for (const panel of panels) {
+            panel.hidden = panel.dataset.year !== year.value;
+            if (panel.hidden) continue;
+            const row = JSON.parse(panel.dataset.rates!)[plot - 1];
+            if (!row) {
+                result.textContent = value ? "Участок с таким номером отсутствует." : "Введите номер участка.";
+                continue;
+            }
+            const lines = ["Участок №" + (plot === 46 ? "46 / 46а" : plot) + " · " + year.value];
+            if (row.category) lines.push("Категория: " + row.category);
+            lines.push("Годовой взнос: " + money(row.annual));
+            lines.push(row.period === "quarterly" ? "Поквартальный платёж: " + money(row.quarter) : "Оплата ежегодно");
+            if (plot === 46) lines.push("В сумму включён участок № 46а.");
+            result.textContent = lines.join("\n");
         }
-
-    );
-
-}
-
-
-input?.addEventListener("input",()=>{
-
-    const plot = input.value.trim().toLowerCase();
-    const number =
-        plot === "46а" || plot === "46a" ? 46 : /^\d{1,2}$/.test(plot) ? Number(plot) : NaN;
-
-    if(input.value === "" && !input.validity.badInput){
-
-        result.innerHTML =
-            "Введите номер участка.";
-
-        return;
-
     }
-
-    if(!Number.isInteger(number) || input.validity.badInput || number < 1 || number > 70){
-
-        result.innerHTML =
-            "Участок с таким номером отсутствует.";
-
-        return;
-
-    }
-
-    const fee =
-        plots[number] ?? defaultFee;
-
-    result.innerHTML = `
-
-        <h3>Участок №${number === 46 ? "46 / 46а" : number}</h3>
-
-        <p>
-
-            <strong>Категория:</strong>
-            ${fee.category}
-
-        </p>
-
-        <p>
-
-            <strong>Годовой взнос:</strong>
-            ${money(fee.annual)} ₽
-
-        </p>
-
-        <p>
-
-            <strong>Поквартальный платеж:</strong>
-            ${money(fee.quarter)} ₽
-
-        </p>
-
-        <hr>
-
-        <p>
-
-            Взносы уплачиваются
-            <strong>ежеквартально</strong>.
-
-        </p>
-
-        <p>
-
-            Срок оплаты —
-            <strong>до 15 числа месяца,
-            следующего за отчетным кварталом.</strong>
-
-        </p>
-
-        <p>
-
-            На 2026 год
-            <strong>пени не начисляются</strong>
-            (решение Общего собрания от 13.06.2026).
-
-        </p>
-
-    `;
-
-});
-
+    input.addEventListener("input", update);
+    year.addEventListener("change", update);
+    update();
 </script>
