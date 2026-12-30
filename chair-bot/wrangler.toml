@@ -5,6 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 REPOSITORY = "gn9172212010-ai/snt-vozdvizhenskoe4"
 BRANCH = "editor-staging"
+POST_BRANCH = "main"
 [[durable_objects.bindings]]
 name = "EDITORS"
 class_name = "Editor"

@@ -9,7 +9,7 @@ const chat = { type: "private", id: 101 };
 const msg = (text, extra = {}) => ({ message: { chat, from: { id: 101 }, text, ...extra } });
 const click = data => ({ callback_query: { message: { chat }, from: { id: 101 }, id: "button", data } });
 
-function setup() {
+function setup(postBranch) {
     const sent = [], commits = new Map();
     let state, sequence = 0, failReceipt = false;
     const storage = {
@@ -19,17 +19,17 @@ function setup() {
     // Synthetic JPEG generated specifically for these tests.
     const jpeg = Buffer.from(JPEG, "base64");
     const env = { EDITOR_IDS: "101", WEBHOOK_SECRET: "test-secret", BRANCH: "editor-staging",
-        REPOSITORY: "example/test", BOT_TOKEN: "fake", GITHUB_TOKEN: "fake" };
+        REPOSITORY: "example/test", BOT_TOKEN: "fake", GITHUB_TOKEN: "fake", POST_BRANCH: postBranch };
     const editor = new Editor({ storage }, env);
     editor.api = services(env, async (url, options) => {
         if (url.startsWith("https://api.github.com/repos/example/test/contents/src/data/posts/")) {
             const path = new URL(url).pathname;
             if (options.method !== "PUT") {
-                assert.equal(new URL(url).searchParams.get("ref"), env.BRANCH);
+                assert.equal(new URL(url).searchParams.get("ref"), postBranch || env.BRANCH);
                 return Response.json({ content: commits.get(path) });
             }
             const data = JSON.parse(options.body);
-            assert.equal(data.branch, env.BRANCH);
+            assert.equal(data.branch, postBranch || env.BRANCH);
             if (commits.has(path)) return new Response(null, { status: 422 });
             commits.set(path, data.content);
             return new Response(null, { status: 201 });
@@ -128,3 +128,11 @@ for (const [section, col] of [["news", 0], ["announcements", 1]]) {
 }
 
 const JPEG = "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCOAAmv/9k=";
+test("Production posts use the dedicated main branch while fee configuration remains staging", async () => {
+    const s = setup("main");
+    await s.deliver(msg("Новогоднее поздравление"));
+    await s.deliver(click(s.button()));
+    await s.deliver(click(s.button()));
+    assert.equal(s.commits.size, 1);
+    assert.match(s.sent.at(-1).text, /после автоматической сборки/);
+});

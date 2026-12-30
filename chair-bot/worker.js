@@ -200,7 +200,9 @@ export async function handle(update, store, api) {
                 return; // The same confirmation can be retried with its stable publication ID.
             }
             draft = null;
-            await say("Материал записан в ветку публикаций. В рабочем режиме он появится на сайте после сборки.", home);
+            await say(api.postBranch === "main"
+                ? "Материал записан. Он появится на сайте после автоматической сборки."
+                : "Материал записан в тестовую ветку публикаций.", home);
         }
     } else if (pending === "photo" && draft) {
         const candidate = message.photo && readMaterial({ ...message, text: draft.text }, true);

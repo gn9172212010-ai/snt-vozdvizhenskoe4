@@ -9,6 +9,7 @@ export function approvedIds(value) {
 }
 
 export function services(env, http = fetch) {
+    const postBranch = env.POST_BRANCH || env.BRANCH;
     async function telegram(method, body) {
         const response = await http("https://api.telegram.org/bot" + env.BOT_TOKEN + "/" + method, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
@@ -38,11 +39,11 @@ export function services(env, http = fetch) {
             photo: draft.photo ? await readPhoto(draft.photo) : null };
         const content = Buffer.from(JSON.stringify(post)).toString("base64");
         const response = await http(url, { method: "PUT", headers,
-            body: JSON.stringify({ branch: env.BRANCH, message: "Материал правления СНТ", content }) });
+            body: JSON.stringify({ branch: postBranch, message: "Материал правления СНТ", content }) });
         if (response.status === 201) return;
         // A retry after a lost response must match the original file byte for byte.
         if ([409, 422].includes(response.status)) {
-            const existing = await http(url + "?ref=" + encodeURIComponent(env.BRANCH), { headers });
+            const existing = await http(url + "?ref=" + encodeURIComponent(postBranch), { headers });
             if (existing.ok && (await existing.json()).content?.replace(/\s/g, "") === content) return;
         }
         throw Error("Publication not confirmed");
@@ -52,7 +53,7 @@ export function services(env, http = fetch) {
         ...feeServices(env, http),
         canPublishPosts: id => approvedIds(env.EDITOR_IDS).includes(String(id)),
         canManageFees: id => approvedIds(env.FEE_EDITOR_IDS).includes(String(id)),
-        publish, readPhoto,
+        postBranch, publish, readPhoto,
         send: (chat_id, text, buttons) => telegram("sendMessage", { chat_id, text,
             ...(buttons ? { reply_markup: Array.isArray(buttons) ? { inline_keyboard: buttons } : buttons } : {}) }),
         previewPhoto: (chat_id, photo) => telegram("sendPhoto", { chat_id, photo }),
