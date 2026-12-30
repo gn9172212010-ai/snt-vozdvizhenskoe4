@@ -117,3 +117,47 @@ test("Group import requires both IDs, approved author and a safe original post",
         { section: "announcements", text: "Фото контейнера", photo: "fixture", created: post.date * 1000 }
     ]);
 });
+
+test("Photo first: menu and direct upload accept no caption; select section and add text before publish", async () => {
+    for (const fromMenu of [false, true]) {
+        const s = setup();
+        await s.text("/start");
+        if (fromMenu) await s.text(menu.photo);
+        await s.text(undefined, { photo });
+        const section = s.confirm(), id = section.split(":")[1];
+        await s.click(section);
+        assert.match(s.sent.at(-1).text, /Фото сохранено/);
+        await s.click("confirm:" + id);
+        assert.equal(s.publications.length, 0);
+        await s.text("Заголовок\nТекст к фото");
+        assert.equal(s.sent.at(-2).photo, "fixture");
+        await s.click(s.confirm());
+        assert.equal(s.publications.length, 1);
+        assert.equal(s.publications[0].text, "Заголовок\nТекст к фото");
+        assert.equal(s.publications[0].photo, "fixture");
+    }
+});
+
+test("Section first then captionless photo preserves section", async () => {
+    const s = setup();
+    await s.text(menu.announcements);
+    await s.text(undefined, { photo });
+    assert.match(s.sent.at(-1).text, /Фото сохранено/);
+    await s.text("Объявление");
+    await s.click(s.confirm());
+    assert.equal(s.publications[0].section, "announcements");
+});
+
+test("Direct photo attaches to existing text; old confirmation cannot publish", async () => {
+    const s = setup();
+    await s.text(menu.news);
+    await s.text("Существующий заголовок");
+    const old = s.confirm();
+    await s.text(undefined, { photo });
+    const current = s.confirm();
+    await s.click(old);
+    assert.equal(s.publications.length, 0);
+    await s.click(current);
+    assert.equal(s.publications[0].text, "Существующий заголовок");
+    assert.equal(s.publications[0].photo, "fixture");
+});

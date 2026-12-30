@@ -83,13 +83,13 @@ export class Editor {
     }
 }
 
-function readMaterial(message) {
+function readMaterial(message, allowPhotoOnly = false) {
     if (typeof message.text !== "string" && !Array.isArray(message.photo)) return null;
     const text = (message.text || message.caption || "").trim();
     const photo = Array.isArray(message.photo) && message.photo.filter(p =>
         typeof p?.file_id === "string" && p.file_id && p.file_size > 0 && p.file_size <= photoLimit)
         .reduce((largest, p) => p.file_size > (largest?.file_size ?? 0) ? p : largest, null);
-    if (!text || text.length > 3000 || text.split("\n")[0].length > 140 || privateData.test(text) ||
+    if ((!text && !(allowPhotoOnly && photo)) || text.length > 3000 || text.split("\n")[0].length > 140 || privateData.test(text) ||
         message.forward_origin || message.media_group_id || message.has_protected_content || (message.photo && !photo)) return null;
     return { id: crypto.randomUUID(), created: Date.now(), text, photo: photo?.file_id || null };
 }
@@ -128,6 +128,17 @@ export async function handle(update, store, api) {
     if (draft && Date.now() - draft.created >= day) draft = null;
     const say = (text, buttons) => api.send(chat, text, buttons);
     const text = callback ? null : message.text;
+    async function chooseSection() {
+        await say("Выберите раздел", [Object.entries(sections).map(([key, label]) => button(label, key + ":" + draft.id))]);
+    }
+    async function nextStep() {
+        if (!draft.section) return chooseSection();
+        if (!draft.text) {
+            await say("Фото сохранено. Пришлите заголовок и, при необходимости, текст отдельным сообщением.", editing);
+            return;
+        }
+        await preview();
+    }
     async function preview() {
         if (draft.photo) await api.previewPhoto(chat, draft.photo);
         await say(sections[draft.section] + "\n\n" + draft.text +
@@ -150,16 +161,22 @@ export async function handle(update, store, api) {
         if (callback) await api.ack(callback.id);
         await say("Выберите доступный раздел.", home);
     } else if (text === menu.news || text === menu.announcements) {
-        draft = null;
         pending = text === menu.news ? "news" : "announcements";
-        await say("Раздел «" + sections[pending] + "». Пришлите текст или фото с подписью. Первая строка станет заголовком.", editing);
+        if (draft?.photo && !draft.text) {
+            draft.section = pending;
+            pending = null;
+            await nextStep();
+        } else {
+            draft = null;
+            await say("Раздел «" + sections[pending] + "». Пришлите текст или фото. Первую строку текста используем как заголовок.", editing);
+        }
     } else if (text === menu.photo) {
         if (draft) {
             draft.id = crypto.randomUUID();
             pending = "photo";
             await say("Пришлите одно фото для текущего черновика. После этого проверьте новый предпросмотр.", editing);
         } else {
-            await say("Откройте «Предложить новость» или «Объявление» и пришлите фотографию с подписью. К готовому черновику можно прикрепить одно фото без подписи.", home);
+            await say("Пришлите одну фотографию. Подпись необязательна: раздел и текст можно добавить потом.", editing);
         }
     } else if (text === menu.fees) {
         await say("Выберите доступный раздел.", home);
@@ -174,8 +191,8 @@ export async function handle(update, store, api) {
             await say("Черновик отменён.", home);
         } else if (Object.hasOwn(sections, action) && !draft.section) {
             draft.section = action;
-            await preview();
-        } else if (action === "confirm" && draft.section) {
+            await nextStep();
+        } else if (action === "confirm" && draft.section && draft.text && pending !== "photo") {
             try {
                 await api.publish(draft);
             } catch {
@@ -186,23 +203,30 @@ export async function handle(update, store, api) {
             await say("Материал записан в ветку публикаций. В рабочем режиме он появится на сайте после сборки.", home);
         }
     } else if (pending === "photo" && draft) {
-        const candidate = message.photo && readMaterial({ ...message, text: draft.text });
+        const candidate = message.photo && readMaterial({ ...message, text: draft.text }, true);
         if (candidate?.photo && !message.caption) {
             draft.photo = candidate.photo;
             pending = null;
-            if (draft.section) await preview();
-            else await say("Выберите раздел", [Object.entries(sections).map(([key, label]) => button(label, key + ":" + draft.id))]);
+            await nextStep();
         } else await say("Нужно одно фото без подписи. Чтобы выйти, нажмите «Отмена».", editing);
     } else {
-        draft = readMaterial(message);
-        if (draft && Object.hasOwn(sections, pending)) {
-            draft.section = pending;
+        const material = readMaterial(message, true);
+        if (draft?.photo && !draft.text && material?.text && !material.photo) {
+            draft.text = material.text;
+            draft.id = crypto.randomUUID();
+            await nextStep();
+        } else if (draft?.text && material?.photo && !material.text) {
+            draft.photo = material.photo;
+            draft.id = crypto.randomUUID();
+            await nextStep();
+        } else if (material) {
+            draft = material;
+            if (Object.hasOwn(sections, pending)) draft.section = pending;
             pending = null;
-            await preview();
-        } else if (draft) {
-            await say("Выберите раздел", [Object.entries(sections).map(([key, label]) => button(label, key + ":" + draft.id))]);
+            await nextStep();
         } else {
-            await say("Черновик сброшен. Пришлите текст до 3000 знаков, заголовок до 140. Можно добавить одно фото с подписью. Уберите личные данные и коды. Альбомы, документы и пересылки не принимаются.");
+            draft = null;
+            await say("Черновик сброшен. Пришлите текст до 3000 знаков, заголовок до 140. Можно прислать одно фото, даже без подписи. Уберите личные данные и коды. Альбомы, документы и пересылки не принимаются.");
         }
     }
     const expires = Date.now() + day;
