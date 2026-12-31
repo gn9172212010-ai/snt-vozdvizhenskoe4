@@ -50,7 +50,7 @@ export async function routeFees(update, store, api) {
     }
     if (q) await api.ack(q.id);
     const say = (text, keys) => api.send(chat,text,keys);
-    const homeKeys = keyboard(api.canPublishPosts?.(chat) === true, true);
+    const homeKeys = keyboard(api.canPublishPosts?.(chat) === true, true, false, api.canManageVoting?.(chat) === true);
     const id = crypto.randomUUID();
     async function preview(snapshot, version, rollback) {
         const { versions, active } = snapshot.value;

@@ -1,0 +1,51 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {makeServer} from './server.mjs';
+test('complete voting API contract (HTTP + serialized test store)',async t=>{
+  let state={active:null,polls:{}};let pending=Promise.resolve();
+  const tx=(write,fn)=>{
+    const run=pending.then(()=>{const copy=structuredClone(state),out=fn(copy);if(write)state=copy;return out;});
+    pending=run.catch(()=>{});return run;
+  };
+  const key='test-admin-mock-not-production-0123456789',secret='test-secret-mock-not-production-0123456789';
+  const s=makeServer(tx,key,secret);
+  await new Promise(resolve=>s.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>s.close(resolve)));
+  const base='http://127.0.0.1:'+s.address().port;
+  const req=async(path,body,auth=key)=>{
+    const r=await fetch(base+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Key':auth},body:JSON.stringify(body)});
+    return {status:r.status,data:await r.json()};
+  };
+  const draft={requestId:'synthetic-1',question:'Тестовый опрос',options:['За','Против','Воздержался'],plots:['90001','90002','90003А']};
+  assert.equal((await req('/polls/active')).data.active,null);
+  assert.equal((await req('/admin/polls',draft,'wrong')).status,401);
+  assert.equal((await req('/admin/polls',{...draft,plots:['1','001']})).status,400);
+  assert.equal((await req('/admin/polls',{...draft,question:'test@example.com'})).status,400);
+  const create=await Promise.all([req('/admin/polls',draft),req('/admin/polls',{...draft,requestId:'synthetic-2'})]);
+  assert.deepEqual(create.map(x=>x.status).sort(),[200,409]);
+  const id=create.find(x=>x.status===200).data.pollId;
+  const actualDraft=id.endsWith('1')?draft:{...draft,requestId:'synthetic-2'};
+  assert.equal((await req('/admin/polls',actualDraft)).data.pollId,id);
+  const act=(await req('/polls/active')).data.active;assert.equal(act.eligibleCount,3);assert(!('plots' in act));
+  const codes=(await req('/admin/polls/'+id+'/codes',{})).data.codes;
+  assert.deepEqual((await req('/admin/polls/'+id+'/codes',{})).data.codes,codes);
+  assert.equal(new Set(codes.map(c=>c.code)).size,3);
+  const vote=(plotNumber,key,optionId='opt1',pollId=id)=>req('/vote',{plotNumber,key,optionId,pollId});
+  assert.equal((await vote('90001',codes[1].code)).status,401);
+  assert.equal((await vote('90001',codes[0].code,'bad')).status,400);
+  const dup=await Promise.all([vote('90001',codes[0].code),vote('090001',codes[0].code)]);
+  // normalization must preserve the constraint, including alternate formatting
+  assert.deepEqual(dup.map(x=>x.status).sort(),[200,409]);
+  assert.equal((await vote('90002',codes[1].code,'opt2')).status,200);
+  assert.equal((await req('/admin/polls/'+id+'/close',{})).status,200);
+  assert.equal((await req('/admin/polls/'+id+'/close',{})).status,200);
+  assert.equal((await vote('90003А',codes[2].code)).status,400);
+  assert.equal((await req('/admin/polls/'+id+'/codes',{})).status,409);
+  const history=(await req('/polls/history')).data.history;
+  assert.deepEqual(history[0].options.map(x=>x.votes),[1,1,0]);assert.equal(history[0].totalVotes,2);
+  assert(!JSON.stringify(history).includes(codes[0].code));assert(!JSON.stringify(history).includes('90001'));
+  const next=(await req('/admin/polls',{...draft,requestId:'synthetic-3'})).data.pollId;
+  assert.equal((await vote('90001',codes[0].code,'opt1',next)).status,401);
+  assert.equal((await req('/admin/polls/'+id+'/close',{})).status,200);
+  assert.equal((await req('/polls/active')).data.active.pollId,next);
+});

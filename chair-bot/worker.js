@@ -1,5 +1,6 @@
 import { menu, keyboard } from "./menu.js";
 import { approvedIds, services, photoLimit } from "./services.js";
+import { routeVoting } from "./voting-flow.js";
 import { routeFees } from "./fee-flow.js";
 
 const sections = { news: "Новости", announcements: "Объявления" };
@@ -35,7 +36,7 @@ export default {
         }
         const event = update?.callback_query || update?.message;
         const chat = update?.callback_query ? event.message?.chat : event?.chat;
-        const editors = [...approvedIds(env.EDITOR_IDS), ...approvedIds(env.FEE_EDITOR_IDS)];
+        const editors = [...approvedIds(env.EDITOR_IDS), ...approvedIds(env.FEE_EDITOR_IDS), ...approvedIds(env.VOTING_EDITOR_IDS)];
         if (chat?.type !== "private" || !Number.isSafeInteger(chat.id) || chat.id !== event.from?.id ||
             !editors.includes(String(chat.id))) {
             return new Response("ok");
@@ -72,7 +73,7 @@ export class Editor {
         await this.run(async () => {
             const now = Date.now();
             let next = Infinity;
-            for (const key of ["state", "fees"]) {
+            for (const key of ["state", "fees", "voting"]) {
                 const state = await this.store.get(key);
                 if (!state) continue;
                 if (state.expires <= now) await this.store.delete(key);
@@ -115,6 +116,7 @@ export async function handle(update, store, api) {
     const callback = update.callback_query;
     const message = callback?.message || update.message;
     const chat = message.chat.id;
+    if (await routeVoting(update, store, api)) return;
     if (await routeFees(update, store, api)) return;
     const state = await store.get("state");
     if (state?.expires > Date.now() && update.update_id <= state.lastUpdate) return;
@@ -122,7 +124,7 @@ export async function handle(update, store, api) {
     let pending = active ? state.pending : null;
     const canPost = api.canPublishPosts?.(chat) === true;
     const canFees = api.canManageFees?.(chat) === true;
-    const home = keyboard(canPost, canFees);
+    const home = keyboard(canPost, canFees, false, api.canManageVoting?.(chat) === true);
     const editing = keyboard(canPost, canFees, true);
     let draft = active ? state.draft : null;
     if (draft && Date.now() - draft.created >= day) draft = null;

@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { votingServices } from "./voting-flow.js";
 import { feeServices } from "./fee-services.js";
 
 export const photoLimit = 400 * 1024;
@@ -51,11 +52,25 @@ export function services(env, http = fetch) {
 
     return {
         ...feeServices(env, http),
+        ...votingServices(env, http),
+        canManageVoting: id => approvedIds(env.VOTING_EDITOR_IDS).includes(String(id)),
         canPublishPosts: id => approvedIds(env.EDITOR_IDS).includes(String(id)),
         canManageFees: id => approvedIds(env.FEE_EDITOR_IDS).includes(String(id)),
         postBranch, publish, readPhoto,
         send: (chat_id, text, buttons) => telegram("sendMessage", { chat_id, text,
             ...(buttons ? { reply_markup: Array.isArray(buttons) ? { inline_keyboard: buttons } : buttons } : {}) }),
+        async sendCodes(chat_id, codes) {
+            if (!approvedIds(env.VOTING_EDITOR_IDS).includes(String(chat_id))) throw Error("Access denied");
+            const rows=codes.map(c=>{
+                if(!/^[0-9]{1,5}[А-ЯA-Z]?$/u.test(c.plotNumber)||! /^[A-F0-9]{8}(?:-[A-F0-9]{8}){3}$/.test(c.code)) throw Error("Invalid code data");
+                return c.plotNumber+";"+c.code;
+            });
+            const form=new FormData();
+            form.append("chat_id",String(chat_id));
+            form.append("document",new Blob(["\uFEFFУчасток;Код\r\n"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}),"individual-codes.csv");
+            const res=await http("https://api.telegram.org/bot"+env.BOT_TOKEN+"/sendDocument",{method:"POST",body:form});
+            if(!res.ok||!(await res.json()).ok)throw Error("Codes delivery not confirmed");
+        },
         previewPhoto: (chat_id, photo) => telegram("sendPhoto", { chat_id, photo }),
         async ack(id) {
             // Telegram can expire button acknowledgements before redelivering a webhook.
